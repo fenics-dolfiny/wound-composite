@@ -4,7 +4,7 @@ from scipy.spatial import distance
 
 from wound_composite.layout import Layout
 
-__all__ = ["line", "regular_grid", "triad"]
+__all__ = ["line", "regular_grid", "sandwich", "triad"]
 
 
 def triad() -> Layout:
@@ -174,5 +174,69 @@ def line(
 
     offset_r = np.asarray([[radius, radius], [-radius, -radius]], dtype=np.float64)
     offset_r = np.tile(offset_r, (offset_h.shape[0] // 2, 1))
+
+    return Layout(x, cells, orientation, offset_h, offset_r)
+
+
+def sandwich(
+    n: npt.NDArray[np.int32] = np.array([10, 10], dtype=np.int32),
+    spacing: npt.NDArray[np.float64] = np.array([1, 1], dtype=np.float64),
+    height: float = 1.0,
+    radius: float = 0.25,
+    connectivity_radius: float = 1.0,
+) -> Layout:
+    def centers() -> npt.NDArray[np.float64]:
+        size = (n - 1) * spacing
+        x = np.linspace(0, size[0], n[0])
+        y = np.linspace(0, size[1], n[1])
+        grid = np.meshgrid(x, y)
+        coords: npt.NDArray[np.float64] = np.vstack([_x.flatten() for _x in grid]).transpose()
+        coords = np.c_[coords, np.zeros(coords.shape[0])]
+        return coords
+
+    x = centers()
+    orientation = np.tile(np.asarray([0, 0, 1], dtype=np.float64), x.shape[0]).reshape(-1, 3)
+
+    dist = distance.cdist(x, x, "euclidean")
+
+    indices = np.where((dist > 0) & (dist <= connectivity_radius))
+    cells = np.vstack(indices).transpose()
+    cells = np.sort(cells, axis=1)
+    cells = np.unique(cells, axis=0)
+    cells = np.repeat(cells, 4, axis=0)
+
+    offset_h = np.asarray(
+        [
+            [0.5, 0.5],
+            [0.5, 0.5],
+            [-0.5, -0.5],
+            [-0.5, -0.5],
+        ],
+        dtype=np.float64,
+    )
+    offset_h = np.tile(offset_h, (cells.shape[0] // 4, 1))
+    offset_r = np.asarray([[radius, radius], [-radius, -radius]], dtype=np.float64)
+    offset_r = np.tile(offset_r, (offset_h.shape[0], 1))
+
+    # Add S-curve diagonals
+    nodes = np.arange(n[0] * n[1])
+    for row in range(1, n[1], 2):
+        nodes[n[0] * row : n[0] * (row + 1)] = np.flip(nodes[n[0] * row : n[0] * (row + 1)])
+
+    curve = np.repeat(nodes, 2)[1:-1]
+    curve = curve.reshape(-1, 2)
+
+    upwards = True
+    for start, end in curve:
+        cells = np.append(cells, [[start, end], [start, end]], axis=0)
+        offset_h = np.append(
+            offset_h, [[-0.5, 0.5], [-0.5, 0.5]] if upwards else [[0.5, -0.5], [0.5, -0.5]], axis=0
+        )
+        offset_r = np.append(
+            offset_r, np.asarray([[radius, radius], [-radius, -radius]], dtype=np.float64), axis=0
+        )
+        upwards = not upwards
+
+    offset_h = offset_h * height
 
     return Layout(x, cells, orientation, offset_h, offset_r)
