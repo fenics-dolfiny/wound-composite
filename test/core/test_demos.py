@@ -5,10 +5,11 @@ from pathlib import Path
 
 import pytest
 
-demo_files = sorted((Path(__file__).parent / ".." / "demo").glob("*.py"))
+demo_dir = Path(__file__).parents[2] / "demo"
+demo_files = sorted(demo_dir.rglob("*.py"))
 
 
-@pytest.mark.parametrize("demo", demo_files, ids=lambda demo: demo.name)
+@pytest.mark.parametrize("demo", demo_files, ids=lambda demo: str(demo.relative_to(demo_dir)))
 def test_demo(demo: Path) -> None:
     result = subprocess.run(
         [sys.executable, "-P", demo],

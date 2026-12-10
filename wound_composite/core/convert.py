@@ -3,7 +3,7 @@ import numpy as np
 import pyvista as pv
 from numpy import typing as npt
 
-from wound_composite.layout import Layout
+from wound_composite.core.layout import Layout
 
 
 def _addPoint(coords: npt.NDArray, search_radius: float = 1e-4, tag: int = -1) -> int:

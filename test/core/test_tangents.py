@@ -3,7 +3,7 @@ import pytest
 import ufl
 from numpy import typing as npt
 
-from wound_composite.la import tangents
+from wound_composite.core.la import tangents
 
 
 @pytest.mark.parametrize(

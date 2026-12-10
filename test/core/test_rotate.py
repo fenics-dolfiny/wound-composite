@@ -4,7 +4,7 @@ import pytest
 import ufl
 from numpy import typing as npt
 
-from wound_composite.la import rotate
+from wound_composite.core.la import rotate
 
 random_gen = np.random.default_rng(0)
 

@@ -10,8 +10,8 @@ from dolfiny.expression import norm, normalize
 from mpi4py import MPI
 from petsc4py import PETSc
 
-from wound_composite.la import rotate, tangents
-from wound_composite.layout.templates import regular_grid
+from wound_composite.core.la import rotate, tangents
+from wound_composite.core.layout.templates import regular_grid
 
 output_dir = Path(__file__).parent / Path(__file__).stem
 output_dir.mkdir(exist_ok=True)

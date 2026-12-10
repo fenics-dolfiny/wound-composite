@@ -26,7 +26,11 @@ Repository = "https://github.com/fenics-dolfiny/wound-composite.git"
 "Bug Tracker" = "https://github.com/fenics-dolfiny/wound-composite/issues"
 
 [tool.setuptools]
-packages = ["wound_composite", "wound_composite.layout"]
+packages = [
+  "wound_composite",
+  "wound_composite.core",
+  "wound_composite.core.layout"
+]
 
 [tool.ruff]
 line-length = 100

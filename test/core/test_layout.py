@@ -2,7 +2,7 @@ import dolfinx
 import numpy as np
 import ufl
 
-from wound_composite.layout import Layout
+from wound_composite.core.layout import Layout
 
 
 def test_meshing(layout: Layout) -> None:

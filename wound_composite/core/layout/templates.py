@@ -2,7 +2,7 @@ import numpy as np
 from numpy import typing as npt
 from scipy.spatial import distance
 
-from wound_composite.layout import Layout
+from wound_composite.core.layout import Layout
 
 __all__ = ["line", "regular_grid", "sandwich", "triad"]
 

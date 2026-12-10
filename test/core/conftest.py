@@ -3,7 +3,7 @@ from typing import cast
 
 import pytest
 
-from wound_composite.layout import Layout, templates
+from wound_composite.core.layout import Layout, templates
 
 
 @pytest.fixture(params=templates.__all__)
