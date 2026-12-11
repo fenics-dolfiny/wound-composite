@@ -1,7 +1,7 @@
 import gmsh
 
-from wound_composite import convert
-from wound_composite.layout import Layout
+from wound_composite.core import convert
+from wound_composite.core.layout import Layout
 
 
 def test_to_gmsh(layout: Layout) -> None:

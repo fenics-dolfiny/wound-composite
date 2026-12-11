@@ -2,8 +2,8 @@ import os
 
 import gmsh
 
-import wound_composite.convert
-from wound_composite.layout.templates import triad
+import wound_composite.core.convert
+from wound_composite.core.layout.templates import triad
 
 gmsh_gui = True
 show = (os.environ.get("CI") is None) and gmsh_gui
@@ -13,7 +13,7 @@ layout = triad()
 gmsh.initialize()
 
 # Geometry (non-meshed)
-wound_composite.convert.to_gmsh(layout)
+wound_composite.core.convert.to_gmsh(layout)
 if show:
     gmsh.fltk.run()
 
