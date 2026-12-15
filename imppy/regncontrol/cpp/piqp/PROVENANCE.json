@@ -1,0 +1,131 @@
+{
+  "project": "PIQP",
+  "version": "0.7.0",
+  "commit": "dfb7881f850b0e39e4b40db9257399dcfdb81efc",
+  "license": "BSD-2-Clause",
+  "source": "https://github.com/PREDICT-EPFL/piqp/tree/dfb7881f850b0e39e4b40db9257399dcfdb81efc",
+  "source_scope": "Complete released header implementation; declared functional stopping/work adaptations,defined Result.info scalar lifetime and optional value-independent LDL reach reuse. No Python wrapper,benchmark data,build artifacts or diagnostic hooks. Checked KKT solve failure propagation and conditional timing; existing optimizer equations, tolerances and bounded work/row gates preserved; the declared guarded full-step choice below can change optimizer iterates. Positive finite KKT symbolic-construction delta lifetime; actual numeric regularization update unchanged. Optional causal lower-only infeasible-interior start before the first cold KKT solve; own preconditioning and stable raw slack/dual centering. Existing workspace stages alias-safe finite objective/residual/first-factor arithmetic. Every sparse preflight traversal is charged; an unusable hint declines once before optimization with spent work retained. Original cold initializer, equations, tolerances, regularization, limits and original-row gates remain unchanged. Declared local matching-bound-channel correction in BasicVariables::operator+=; ordinary solver fieldwise updates unchanged. Worker-scoped full strict-interior ordinary Newton steps only when both raw orthant bounds are one and a direct original-unit KKT merit stays within existing absolute accuracy targets or does not worsen the ordinary fraction point. Direct current-point symmetric P/c/GT/h contractions avoid cached/proximal residuals; absolute objective gap and SUMSZ use the actual cost unscaler. Every additional sparse pass is charged; optional owned scratch is checked under unchanged complete-work/resource caps. Generic unarmed paths retain the original fraction; equations, factor/regularization construction, tolerances, original-row gates and physical law unchanged. No extra KKT solve or persistent history/diagnostic state.",
+  "files": {
+    "LICENSE": "425d165ce5ac62bc3fd1cef83734fa6780bc844658bfc5e904ca45a011dfec70",
+    "include/piqp/common.hpp": "c8977b0b9f2ff64477df645101514f89e68f5f90ba339ffd2145fdc3262b0d25",
+    "include/piqp/dense/data.hpp": "fcb0ebb21bc3b9b1d7c472ab1ac21f6918f7fd3d06e1e4ac1ed870949b47fc5a",
+    "include/piqp/dense/data.tpp": "c68b5dfa5ccdad844ec4cdaa2c9e28e211815751e898239135f8de6c06ce3d08",
+    "include/piqp/dense/kkt.hpp": "3dc921378c9fd5d08f0331b023e9734fba1c0dc52c4f446977a932ae227edf8c",
+    "include/piqp/dense/kkt.tpp": "289cc21bef3f30543dfe699e7c2c0682541b1af761cfeea8dbabb541c6b67e29",
+    "include/piqp/dense/ldlt_no_pivot.hpp": "0d15c8ee3285d15b72782e7f0b4f6545240061ab3d7a2477eb191a03a53a706f",
+    "include/piqp/dense/model.hpp": "dcad2c1368057cb3dd422ed8a75f9d71df77ca14ceeb9378c95d5bae16b10470",
+    "include/piqp/dense/preconditioner.hpp": "693c63224f90670861c7c5bd4da300c434dad72a7c07c99f2d86950ee6e06570",
+    "include/piqp/dense/preconditioner.tpp": "ad899b28207937a6566838d43774b5abe1b2259d532574ab84bacf0ab4538709",
+    "include/piqp/fwd.hpp": "8edee330d37581be8101624fd668dcb1c9eccea5631c4047493ae60834b13fd6",
+    "include/piqp/kkt_fwd.hpp": "1f22f267403c384aff7c30e839069e6106d3ee531597adcdf02018332d8e828d",
+    "include/piqp/kkt_solver_base.hpp": "0bf2b73980f3e9a3c66d55c2da8934bf6782082d6b5687df5075f10f7ef13ae2",
+    "include/piqp/kkt_system.hpp": "c11c34d2daf4ca41b0d71010c20d9240de73450027682f71868551c59bcf562d",
+    "include/piqp/kkt_system.tpp": "a6492fc24f610a524d953acca254ae0801cebea7cb97f5fa18a9a989d4818c16",
+    "include/piqp/piqp.hpp": "6656169fd4dcb1b12aa8b5fa8d9e4289df1374695cfa1b1d8c6770cb7e54e84d",
+    "include/piqp/results.hpp": "d66cf82289fe7b1cced2fb3c3530d73324c327d16b15628a669e2ba5a9ba3dcb",
+    "include/piqp/settings.hpp": "792c7f550ff7e026d512f11425a8d7013cc643db3dc78981f62f5849c488cba7",
+    "include/piqp/solver.hpp": "182a0da720615c3b10eabc7889c20038130fc1f5ed336ca218efe19938e90d7e",
+    "include/piqp/solver.tpp": "3eea84d9fb5e41a71ea287d2dda3f2c18a3c8327910c312184cc40145eb88467",
+    "include/piqp/sparse/LDL_License.txt": "81468030e3775ea4a315f92d873b1df0b1f2dd86d7c880bbe7ae7323604e6456",
+    "include/piqp/sparse/blocksparse/block_info.hpp": "8e5fa1424db29feaaaad4d27a8130b5779205b4f8cf538f01a2849a41cb07da2",
+    "include/piqp/sparse/blocksparse/block_kkt.hpp": "82cda1a8824100c5e756546591107bbccedb122dac95fbd3ea9067b8f9687b59",
+    "include/piqp/sparse/blocksparse/block_kkt_parallel.hpp": "cb63b322c19559c1343f947f1060bcf409b1c8d2172cd605635101f458066a66",
+    "include/piqp/sparse/blocksparse/block_mat.hpp": "204e90264f5d7829868ad0c7a38986a0452ff943f7481388f584ff09d233b875",
+    "include/piqp/sparse/blocksparse/block_vec.hpp": "64cd8da820ca3c71b442908112fca7f43d6b1511f0ffe551ac9ea38556fa3b96",
+    "include/piqp/sparse/data.hpp": "012ac2489f66a9aefd54bd76e116fe716b704822f13a8b41fd8ee614f11737de",
+    "include/piqp/sparse/data.tpp": "0d0bd1f46ead472784c68eedf849c6a867f56916068592c4116970907b81c6f6",
+    "include/piqp/sparse/kkt.hpp": "7104d93d1549b014dbe2fa7eeef2fd9d73d37f4fd745604e51d516d5254e82b7",
+    "include/piqp/sparse/kkt.tpp": "b138b27e7ca160f69bb0abec07d70cd7af66c0712f36d55fd4f5a5b2bf897a28",
+    "include/piqp/sparse/kkt_all_eliminated.hpp": "f937de51332fda4a68c9f851694c1421399939248dd56a74a10cce638fa9179a",
+    "include/piqp/sparse/kkt_eq_eliminated.hpp": "66d5d20bb36bf1461195e1a6bdb3ff0cf82c4b5e096ae4641f9c633d2c81c8c8",
+    "include/piqp/sparse/kkt_full.hpp": "b2d0c082b5bc938e999870f8678c17e2bd81e6d1f497fbaabeefca2c9c8ca329",
+    "include/piqp/sparse/kkt_ineq_eliminated.hpp": "df6e292db97954d0422ce609afea5ee3d08d7e688e4acf1f3cfa0fa417fe891a",
+    "include/piqp/sparse/ldlt.hpp": "4d77612febe426800be523cc64247133e0a92484fc6d15e8eef350072725ae42",
+    "include/piqp/sparse/ldlt.tpp": "443cea13b4982696787fa466582210896f8ac4658efef9abfa7a0ba7cb5139a9",
+    "include/piqp/sparse/model.hpp": "b11c530865c36ad98c431affb0fdb19bbf40d3006fa01b2e82aff77d3143dd5d",
+    "include/piqp/sparse/multistage_kkt.hpp": "39999b4698da6d2f51e49f04b7458f9cc8a813d86bcf992ed2ce257a66ec4735",
+    "include/piqp/sparse/multistage_kkt.tpp": "9f3c9cb6cf8ff060f1a61203b5d7746ba18c197f4d8ef3fc19234d4c64f1135a",
+    "include/piqp/sparse/multistage_parallel_kkt.hpp": "b054c11b27acb06f6455b4fa70a69af8af7c8950f899b2496926d77ae2196259",
+    "include/piqp/sparse/multistage_parallel_kkt.tpp": "c71ce0dea62414c9cd13ad5d97195814844b23ca3f71cd2a4f786a2c4a24a760",
+    "include/piqp/sparse/multistage_partition.hpp": "61d53b93881cfae010811daf1085c823a04e665cbdbc43ce49678251c89e3ed8",
+    "include/piqp/sparse/ordering.hpp": "04d9d5cbd6d7194346b3e4736fd795d802179af2a5dc914c324e39ca3faa22ab",
+    "include/piqp/sparse/preconditioner.hpp": "7a60474d007514d76bd93a9a1fefbcb18baea66e6dbc9b39da18bffc6e1805f0",
+    "include/piqp/sparse/preconditioner.tpp": "27c02cf4e6318b5cc33face1b70dc464037906571a5acd15f31b5cfb26e3dae3",
+    "include/piqp/sparse/utils.hpp": "fb125f521a3dd92526a10176b0925f40820f9b37a2e7ece793b180541e84ba46",
+    "include/piqp/timer.hpp": "c4c8c10ba9efee34fc0cf373bdbae936c19d5bac916734583a908fd141c5a412",
+    "include/piqp/typedefs.hpp": "20ea87f567b5326f81db12b81a00f4eddbe06620b8b62df35a79ca043b5be58f",
+    "include/piqp/utils/blasfeo_mat.hpp": "06af06ce79566637769c6a3ffe3c4825aebbda175a92ac408385d42ae41be092",
+    "include/piqp/utils/blasfeo_vec.hpp": "a8c6cc45166e93b94decc978051b30cca0c7c030d9dc60ab54633793ebe2d28a",
+    "include/piqp/utils/blasfeo_wrapper.hpp": "86857df23337db1a2e626bff894da2302909b4b9aa0626364d852909c6066348",
+    "include/piqp/utils/eigen_matio.hpp": "24076dfba9a36801d65ad2f151e1c76f4b6edaa273cc0ae7516b648212d85808",
+    "include/piqp/utils/filesystem.hpp": "c1a839fb9c1eb7f26c225d47244e4b1b1521b2e333409bd182ed268ae03230d5",
+    "include/piqp/utils/ghc_filesystem.hpp": "2c782f7f66aba5e95d356dcbf0eb9dbf0ed45a964c8dba5776885bd05f0c0cf4",
+    "include/piqp/utils/io_utils.hpp": "0268337954991d6a3553d4509dccd38496ea4d506a48f1e04b7b377534e324f4",
+    "include/piqp/utils/openmp.hpp": "885f56fa68a041407f42d4062043a4e6eefd9f2cda4475421429f29d71ba0b13",
+    "include/piqp/utils/optional.hpp": "864ca90ff87a0274623dbd3d5cdfa0df943dd09956602e214ac25c49e5de25e9",
+    "include/piqp/utils/random_utils.hpp": "7c03d8774c6508173e15255f8b72454a61cf74cc71d6624f2ea6348a79c15cd8",
+    "include/piqp/utils/tl_optional.hpp": "6941c612cf0e699632883e191c1701c540aefc1b0b7e2cc878fa1440da422d8e",
+    "include/piqp/utils/tracy.hpp": "969a05bd2445612da6400ce2001a30f96bb717845a8375ba562ecc22b953867b",
+    "include/piqp/variables.hpp": "0a321575f8014731d5e12d9f36a4418d83ad1365d5a76103545c7b0bb81af73c",
+    "include/piqp/sparse/LGPL-2.1.txt": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95"
+  },
+  "local_patches": [
+    {
+      "path": "include/piqp/solver.tpp",
+      "upstream_sha256": "0117b095ef37fc8c6df45d89a955da4022af9c20df4f25e7bec74618b2dd0097",
+      "patched_sha256": "3eea84d9fb5e41a71ea287d2dda3f2c18a3c8327910c312184cc40145eb88467",
+      "scope": "Keep original vendor stopping tolerances and add original reconstructed normalized primal/natural/complementarity publication; count bounded outer work. Explicitly include the functional context used by these adapters; no include-order assumption. Propagate each failed condensed KKT solve as PIQP_NUMERICS before any unwritten dual/slack step use; keep attempt timing and honor compute_timings for corrector/unconstrained stops. Optional causal lower-only infeasible-interior start before the first cold KKT solve; own preconditioning and stable raw slack/dual centering. Existing workspace stages alias-safe finite objective/residual/first-factor arithmetic. Every sparse preflight traversal is charged; an unusable hint declines once before optimization with spent work retained. Original cold initializer, equations, tolerances, regularization, limits and original-row gates remain unchanged. Worker-scoped full strict-interior ordinary Newton steps only when both raw orthant bounds are one and a direct original-unit KKT merit stays within existing absolute accuracy targets or does not worsen the ordinary fraction point. Direct current-point symmetric P/c/GT/h contractions avoid cached/proximal residuals; absolute objective gap and SUMSZ use the actual cost unscaler. Every additional sparse pass is charged; optional owned scratch is checked under unchanged complete-work/resource caps. Generic unarmed paths retain the original fraction; equations, factor/regularization construction, tolerances, original-row gates and physical law unchanged. No extra KKT solve or persistent history/diagnostic state."
+    },
+    {
+      "path": "include/piqp/sparse/kkt.tpp",
+      "upstream_sha256": "f3c0d22afa25bc4065e3dfd1dae709f02ee3212333a4e27f315905a1518d484d",
+      "patched_sha256": "b138b27e7ca160f69bb0abec07d70cd7af66c0712f36d55fd4f5a5b2bf897a28",
+      "scope": "Charge numeric factor attempts and every KKT linear/refinement solve against unchanged functional work caps; no numerical expression changed. Explicitly include the functional context used by these adapters; no include-order assumption."
+    },
+    {
+      "path": "include/piqp/sparse/ldlt.hpp",
+      "upstream_sha256": "35450fc7ddb87511d6617bbfed88864aa8cdb5ce0502338ebcc748b570900bc6",
+      "patched_sha256": "4d77612febe426800be523cc64247133e0a92484fc6d15e8eef350072725ae42",
+      "scope": "Optional immutable integer perrow reach schedule after first complete numericfactor. Originalscatter,MAC/division/pivotorder,factors,worklimits andKKTunchanged; allocationmiss/initialzero use originalpath,new symbolic invalidates,copiesdropoptionalpayload. No testhooks or diagnostics."
+    },
+    {
+      "path": "include/piqp/sparse/ldlt.tpp",
+      "upstream_sha256": "7df07717031de7e6f1f6ea0bed46c34df610d95c6c28e776a799dc2812ffe98e",
+      "patched_sha256": "443cea13b4982696787fa466582210896f8ac4658efef9abfa7a0ba7cb5139a9",
+      "scope": "Optional immutable integer row-reach schedule after the first complete numeric factorization; allocation failure and initial zero pivots retain the original path, new symbolic setup invalidates the schedule, and copies drop it. Contiguous populated factor-column prefixes use direct vector updates after an exact endpoint check on strictly increasing row indices; other prefixes retain indexed updates. Original per-destination arithmetic, division and pivot order, work limits and KKT gates remain unchanged. No new allocation, test hooks or diagnostics."
+    },
+    {
+      "path": "include/piqp/results.hpp",
+      "upstream_sha256": "cefccebf5214373aaf211aab80d9f4933178782abbacec2ce357f106356fd309",
+      "patched_sha256": "d66cf82289fe7b1cced2fb3c3530d73324c327d16b15628a669e2ba5a9ba3dcb",
+      "scope": "Value-initialize Result.info so initial residual-history reads have defined scalar values before the first assignment. No tolerance,iteration,regularization,optimizer or floating arithmetic expression changed."
+    },
+    {
+      "path": "include/piqp/sparse/kkt.hpp",
+      "upstream_sha256": "6f9e89516aa081333fb19255f29e0213cfc36ce789e6c7aa3cb6b503f0ffb969",
+      "patched_sha256": "7104d93d1549b014dbe2fa7eeef2fd9d73d37f4fd745604e51d516d5254e82b7",
+      "scope": "Initialize the symbolic-construction delta placeholder to positive finite T(1), including reciprocal eliminated modes. The mandatory numeric scaling update overwrites it with the actual supplied regularizer before any factor/solve. No solver parameter or numeric update formula changes."
+    },
+    {
+      "path": "include/piqp/solver.hpp",
+      "upstream_sha256": "9fd45f01064f8697fb590a66b759f1b19d875b66e3c3aea659181cb8f5f85eff",
+      "patched_sha256": "182a0da720615c3b10eabc7889c20038130fc1f5ed336ca218efe19938e90d7e",
+      "scope": "Optional causal lower-only infeasible-interior start before the first cold KKT solve; own preconditioning and stable raw slack/dual centering. Existing workspace stages alias-safe finite objective/residual/first-factor arithmetic. Every sparse preflight traversal is charged; an unusable hint declines once before optimization with spent work retained. Original cold initializer, equations, tolerances, regularization, limits and original-row gates remain unchanged."
+    },
+    {
+      "path": "include/piqp/variables.hpp",
+      "upstream_sha256": "c11216dde302fb7c0ff466a92423f37ddb4556700ae29a5568496354446030ac",
+      "patched_sha256": "0a321575f8014731d5e12d9f36a4418d83ad1365d5a76103545c7b0bb81af73c",
+      "scope": "Correct BasicVariables::operator+= to add matching rhs.z_bl/rhs.z_bu into the n-sized variable-bound multiplier channels, retaining independent m-sized general-inequality channels. The derived Variables operation delegates to the corrected base. Current ordinary solver updates remain fieldwise; no solver equations, regularizers, tolerances, iteration/work or resource limits change."
+    }
+  ],
+  "retained_ldl_notices": {
+    "upstream_files": "include/piqp/sparse/ldlt.hpp and ldlt.tpp declare BSD-2-Clause and retain EPFL and Timothy A. Davis copyright notices",
+    "upstream_notice": "include/piqp/sparse/LDL_License.txt declares LGPL-2.1-or-later for LDL and states alternative licences are available",
+    "distribution_policy": "Retain the upstream file-specific headers and separate LDL notice. The IMPPY first-party licence does not replace third-party grants.",
+    "full_licence_text": "include/piqp/sparse/LGPL-2.1.txt",
+    "licence_text_source": "https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt",
+    "licence_text_sha256": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+    "local_addition": "Full licence text supplied for the existing retained notice; no implementation or upstream header relicensing."
+  }
+}

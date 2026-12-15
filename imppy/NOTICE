@@ -1,0 +1,12 @@
+IMPPY — explicit finite-element dynamics
+
+Author: Camilo Andrés SUAREZ AFANADOR
+Copyright (C) 2026 University of Luxembourg
+
+The first-party IMPPY code is distributed under the GNU Lesser General
+Public License, version 3 or, at your option, any later version
+(LGPL-3.0-or-later). See LICENSE and the incorporated GPL terms in COPYING.
+
+Bundled third-party components retain their own copyright holders and
+licence notices. See THIRD_PARTY_NOTICES.md and the notices within this
+package directory.

@@ -1,0 +1,1156 @@
+{
+  "version": 1,
+  "fields": {
+    "model.irs_order": {
+      "internal": "model.irs_order",
+      "placement": "std"
+    },
+    "model.constitutive_model": {
+      "internal": "model.constitutive_model",
+      "placement": "std"
+    },
+    "model.stress_rate": {
+      "internal": "model.stress_rate",
+      "placement": "std"
+    },
+    "model.thermal.enable": {
+      "internal": "thermal.enable",
+      "placement": "std"
+    },
+    "model.thermal.dilatation": {
+      "internal": "thermal.dilatation",
+      "placement": "std"
+    },
+    "model.thermal.beta": {
+      "internal": "thermal.beta",
+      "placement": "adv"
+    },
+    "model.thermal.damage_heat_fraction": {
+      "internal": "thermal.damage_heat_fraction",
+      "placement": "adv"
+    },
+    "model.thermal.theta_max": {
+      "internal": "thermal.theta_max",
+      "placement": "adv"
+    },
+    "model.thermal.melt_treatment": {
+      "internal": "thermal.melt_policy",
+      "placement": "adv"
+    },
+    "model.damage.enable": {
+      "internal": "limits.enable_damage",
+      "placement": "std"
+    },
+    "model.damage.bullet": {
+      "internal": "limits.enable_bullet_damage",
+      "placement": "std"
+    },
+    "erosion.element_deletion.enable": {
+      "internal": "limits.enable_element_deletion",
+      "placement": "std"
+    },
+    "erosion.element_deletion.min_failed_points": {
+      "internal": "limits.element_deletion_min_failed_points",
+      "placement": "std"
+    },
+    "limits.floors.j_min": {
+      "internal": "limits.j_min",
+      "placement": "adv"
+    },
+    "limits.floors.j_inv_min": {
+      "internal": "limits.j_inv_min",
+      "placement": "adv"
+    },
+    "limits.floors.j_comp_min": {
+      "internal": "limits.j_comp_min",
+      "placement": "adv"
+    },
+    "limits.abort.j_gp_abort": {
+      "internal": "limits.j_gp_abort",
+      "placement": "adv"
+    },
+    "limits.abort.sigma_gp_abort": {
+      "internal": "limits.sigma_gp_abort",
+      "placement": "adv"
+    },
+    "limits.abort.j_abort_min": {
+      "internal": "limits.j_abort_min",
+      "placement": "adv"
+    },
+    "limits.abort.cell_jacobian_min": {
+      "internal": "limits.cell_jacobian_min",
+      "placement": "adv"
+    },
+    "limits.abort.cell_jacobian_max_depth": {
+      "internal": "limits.cell_jacobian_max_depth",
+      "placement": "adv"
+    },
+    "limits.report.validity_j_min": {
+      "internal": "limits.validity_j_min",
+      "placement": "adv"
+    },
+    "limits.report.validity_sigma_min": {
+      "internal": "limits.validity_sigma_min",
+      "placement": "adv"
+    },
+    "erosion.orphan_node_treatment": {
+      "internal": "limits.orphan_node_policy",
+      "placement": "adv"
+    },
+    "time.t_end": {
+      "internal": "time.t_end",
+      "placement": "std"
+    },
+    "time.cfl_safety": {
+      "internal": "time.cfl_safety",
+      "placement": "std"
+    },
+    "time.contact_cfl": {
+      "internal": "time.contact_cfl",
+      "placement": "adv"
+    },
+    "time.step_growth": {
+      "internal": "time.step_regrowth",
+      "placement": "adv"
+    },
+    "time.dt_min_factor": {
+      "internal": "time.dt_min_factor",
+      "placement": "adv"
+    },
+    "time.plastic_adaptive_dt.enable": {
+      "internal": "time.use_plastic_adaptive_dt",
+      "placement": "adv"
+    },
+    "time.plastic_adaptive_dt.tol": {
+      "internal": "time.plastic_tol",
+      "placement": "adv"
+    },
+    "time.plastic_adaptive_dt.reduce_min": {
+      "internal": "time.plastic_reduce_min",
+      "placement": "adv"
+    },
+    "time.dt_composite.enable": {
+      "internal": "time.dt_composite",
+      "placement": "adv"
+    },
+    "time.dt_composite.work_residual_limit": {
+      "internal": "time.dt_acc_budget",
+      "placement": "adv"
+    },
+    "limits.report.energy_closure_tol": {
+      "internal": "time.energy_closure_tol",
+      "placement": "adv"
+    },
+    "limits.report.stability_cfl_max": {
+      "internal": "time.stability_cfl_max",
+      "placement": "reference"
+    },
+    "limits.report.stability_contact_cfl_max": {
+      "internal": "time.stability_contact_cfl_max",
+      "placement": "reference"
+    },
+    "scenario.v_bullet": {
+      "internal": "scenario.v_bullet",
+      "placement": "std"
+    },
+    "scenario.rigid_bullet.enable": {
+      "internal": "scenario.rigid_bullet",
+      "placement": "std"
+    },
+    "scenario.rigid_bullet.mass_override": {
+      "internal": "scenario.bullet_mass_override",
+      "placement": "adv"
+    },
+    "materials.bullet_density_scale": {
+      "internal": "scenario.bullet_density_scale",
+      "placement": "adv"
+    },
+    "contact.friction.mu": {
+      "internal": "scenario.mu_fric",
+      "placement": "std"
+    },
+    "benchmark.case": {
+      "internal": "scenario.taylor",
+      "placement": "std",
+      "transform": "benchmark"
+    },
+    "contact.role": {
+      "internal": "contact.role",
+      "placement": "std"
+    },
+    "contact.kn_beta": {
+      "internal": "contact.kn_beta",
+      "placement": "std"
+    },
+    "contact.damping_ratio": {
+      "internal": "contact.damping_ratio",
+      "placement": "std"
+    },
+    "contact.retention_transits": {
+      "internal": "contact.grace_transits",
+      "placement": "adv"
+    },
+    "contact.search.surf_all": {
+      "internal": "contact.surf_all",
+      "placement": "adv"
+    },
+    "contact.search.dip_factor_fwd": {
+      "internal": "contact.dip_factor_fwd",
+      "placement": "adv"
+    },
+    "contact.search.rev_topk": {
+      "internal": "contact.rev_topk",
+      "placement": "adv"
+    },
+    "contact.search.quad_degeneracy_eps": {
+      "internal": "contact.quad_degeneracy_eps",
+      "placement": "adv"
+    },
+    "contact.friction.penalty_factor": {
+      "internal": "contact.friction_penalty_factor",
+      "placement": "adv"
+    },
+    "contact.friction.use_spring_only": {
+      "internal": "contact.friction_use_spring_only",
+      "placement": "adv"
+    },
+    "scenario.rigid_bullet.kin_contact": {
+      "internal": "contact.kin_contact",
+      "placement": "adv"
+    },
+    "limits.report.pen_target_fraction": {
+      "internal": "contact.pen_target_fraction",
+      "placement": "adv"
+    },
+    "distortion.dc_mode": {
+      "internal": "distortion.dc_mode",
+      "placement": "std"
+    },
+    "distortion.dc_bodies": {
+      "internal": "distortion.dc_bodies",
+      "placement": "std"
+    },
+    "distortion.corner_force.enable": {
+      "internal": "distortion.corner_force",
+      "placement": "std"
+    },
+    "distortion.dc_r": {
+      "internal": "distortion.dc_r",
+      "placement": "adv"
+    },
+    "distortion.dc_r_act": {
+      "internal": "distortion.dc_r_act",
+      "placement": "adv"
+    },
+    "distortion.dc_d_floor": {
+      "internal": "distortion.dc_d_floor",
+      "placement": "adv"
+    },
+    "distortion.impulse.corner": {
+      "internal": "distortion.dc_corner",
+      "placement": "adv"
+    },
+    "distortion.dc_cell": {
+      "internal": "distortion.dc_cell",
+      "placement": "adv"
+    },
+    "distortion.impulse.speed.fast_rows": {
+      "internal": "distortion.dc_fast_rows",
+      "placement": "adv"
+    },
+    "distortion.impulse.speed.scan_prefilter": {
+      "internal": "distortion.dc_scan_prefilter",
+      "placement": "adv"
+    },
+    "distortion.impulse.speed.colour_deferred_completion": {
+      "internal": "distortion.dc_colour_deferred_completion",
+      "placement": "adv"
+    },
+    "distortion.impulse.speed.coarse_persistent_worker": {
+      "internal": "distortion.dc_coarse_persistent_worker",
+      "placement": "adv"
+    },
+    "distortion.corner_force.beta": {
+      "internal": "distortion.corner_force_beta",
+      "placement": "adv"
+    },
+    "erosion.collapse_deletion.enable": {
+      "internal": "distortion.delete_collapsed_elements",
+      "placement": "std"
+    },
+    "erosion.collapse_deletion.bodies": {
+      "internal": "distortion.collapse_deletion_bodies",
+      "placement": "std"
+    },
+    "erosion.geometric.enable": {
+      "internal": "distortion.enable_geometric_erosion",
+      "placement": "std"
+    },
+    "erosion.geometric.bodies": {
+      "internal": "distortion.geometric_erosion_bodies",
+      "placement": "std"
+    },
+    "erosion.geometric.j_min": {
+      "internal": "distortion.geometric_erosion_j_min",
+      "placement": "adv"
+    },
+    "erosion.geometric.erode_folded_bullet_cells": {
+      "internal": "distortion.erode_folded_bullet_cells",
+      "placement": "std"
+    },
+    "regularization.bulk_visc.enable": {
+      "internal": "regularization.enable_bulk_visc",
+      "placement": "std"
+    },
+    "regularization.bulk_visc.b1": {
+      "internal": "regularization.bv_b1",
+      "placement": "adv"
+    },
+    "regularization.bulk_visc.b2": {
+      "internal": "regularization.bv_b2",
+      "placement": "adv"
+    },
+    "regularization.hourglass_control": {
+      "internal": "regularization.hourglass_control",
+      "placement": "std"
+    },
+    "regularization.strain_rate_viscosity.enable": {
+      "internal": "regularization.enable_strain_rate_viscosity",
+      "placement": "adv"
+    },
+    "regularization.strain_rate_viscosity.c1": {
+      "internal": "regularization.strain_rate_c1",
+      "placement": "adv"
+    },
+    "regularization.strain_rate_viscosity.c2": {
+      "internal": "regularization.strain_rate_c2",
+      "placement": "adv"
+    },
+    "geometry.target": {
+      "internal": "geometry.target",
+      "placement": "std"
+    },
+    "geometry.plate.lx": {
+      "internal": "geometry.plate_lx",
+      "placement": "std"
+    },
+    "geometry.plate.ly": {
+      "internal": "geometry.plate_ly",
+      "placement": "std"
+    },
+    "geometry.plate.thickness": {
+      "internal": "geometry.plate_t",
+      "placement": "std"
+    },
+    "geometry.bullet.preset": {
+      "internal": "geometry.bullet_geom",
+      "placement": "std"
+    },
+    "geometry.bullet.radius": {
+      "internal": "geometry.bullet_r",
+      "placement": "std"
+    },
+    "geometry.bullet.length": {
+      "internal": "geometry.l_bullet",
+      "placement": "std"
+    },
+    "geometry.bullet.nose_type": {
+      "internal": "geometry.nose_type",
+      "placement": "std"
+    },
+    "geometry.bullet.nose_length": {
+      "internal": "geometry.nose_len",
+      "placement": "std"
+    },
+    "geometry.bullet.tip_radius": {
+      "internal": "geometry.tip_r",
+      "placement": "std"
+    },
+    "geometry.bullet.tip_truncation": {
+      "internal": "geometry.tip_truncation",
+      "placement": "std"
+    },
+    "geometry.impact.x0": {
+      "internal": "geometry.impact_x0",
+      "placement": "std"
+    },
+    "geometry.impact.y0": {
+      "internal": "geometry.impact_y0",
+      "placement": "std"
+    },
+    "geometry.impact.tip_z": {
+      "internal": "geometry.bullet_tip_z",
+      "placement": "std"
+    },
+    "geometry.impact.tilt_deg": {
+      "internal": "geometry.tilt_deg",
+      "placement": "std"
+    },
+    "geometry.impact.bullets": {
+      "internal": "geometry.bullets_zones",
+      "placement": "std"
+    },
+    "mesh.plate.nz": {
+      "internal": "geometry.nz_plate",
+      "placement": "std"
+    },
+    "mesh.plate.h_outer_factor": {
+      "internal": "geometry.h_outer_plate_factor",
+      "placement": "std"
+    },
+    "mesh.plate.optimize_2d": {
+      "internal": "geometry.optimize_2d",
+      "placement": "adv"
+    },
+    "mesh.bullet.ntheta": {
+      "internal": "geometry.ntheta_bullet",
+      "placement": "std"
+    },
+    "mesh.bullet.nr": {
+      "internal": "geometry.nr_bullet",
+      "placement": "std"
+    },
+    "mesh.bullet.nz_cyl": {
+      "internal": "geometry.nz_cyl_bullet",
+      "placement": "std"
+    },
+    "mesh.bullet.nz_nose": {
+      "internal": "geometry.nz_hemi_bullet",
+      "placement": "std"
+    },
+    "mesh.bullet.core_fraction": {
+      "internal": "geometry.core_fraction",
+      "placement": "adv"
+    },
+    "mesh.refinement.zones": {
+      "internal": "geometry.refinement_zones",
+      "placement": "std"
+    },
+    "mesh.refinement.ring_radius_factor": {
+      "internal": "geometry.ring_radius_factor",
+      "placement": "adv"
+    },
+    "mesh.refinement.ring_h_factor": {
+      "internal": "geometry.ring_h_factor",
+      "placement": "adv"
+    },
+    "output.probe.x0": {
+      "internal": "geometry.probe_x0",
+      "placement": "std"
+    },
+    "output.probe.y0": {
+      "internal": "geometry.probe_y0",
+      "placement": "std"
+    },
+    "output.probe.r": {
+      "internal": "geometry.probe_r",
+      "placement": "std"
+    },
+    "output.probe.z": {
+      "internal": "geometry.probe_z",
+      "placement": "std"
+    },
+    "geometry.assembly.bushing_profile": {
+      "internal": "assembly.bushing_profile",
+      "placement": "std"
+    },
+    "geometry.assembly.plate_seating": {
+      "internal": "assembly.plate_seating",
+      "placement": "std"
+    },
+    "geometry.assembly.flange_radius": {
+      "internal": "assembly.flange_radius",
+      "placement": "std"
+    },
+    "geometry.assembly.shaft_radius": {
+      "internal": "assembly.shaft_radius",
+      "placement": "std"
+    },
+    "geometry.assembly.flange_thickness": {
+      "internal": "assembly.flange_thickness",
+      "placement": "std"
+    },
+    "geometry.assembly.shaft_length": {
+      "internal": "assembly.shaft_length",
+      "placement": "std"
+    },
+    "geometry.assembly.flange_pair_gap": {
+      "internal": "assembly.flange_pair_gap",
+      "placement": "std"
+    },
+    "geometry.assembly.centers": {
+      "internal": "assembly.centers",
+      "placement": "std"
+    },
+    "mesh.assembly.nz_flange": {
+      "internal": "assembly.nz_flange",
+      "placement": "std"
+    },
+    "mesh.assembly.nz_shaft": {
+      "internal": "assembly.nz_shaft",
+      "placement": "std"
+    },
+    "mesh.assembly.nz_pair_clearance": {
+      "internal": "assembly.nz_pair_clearance",
+      "placement": "std"
+    },
+    "mesh.assembly.n_shaft": {
+      "internal": "assembly.n_shaft",
+      "placement": "std"
+    },
+    "mesh.assembly.n_flange": {
+      "internal": "assembly.n_flange",
+      "placement": "std"
+    },
+    "materials.plate": {
+      "internal": "materials.plate_card",
+      "placement": "std"
+    },
+    "materials.bullet": {
+      "internal": "materials.bullet_card",
+      "placement": "std"
+    },
+    "output.console": {
+      "internal": "output.console",
+      "placement": "adv"
+    },
+    "output.archive_sources": {
+      "internal": "output.archive_sources",
+      "placement": "std"
+    },
+    "output.mon_every": {
+      "internal": "output.mon_every",
+      "placement": "std"
+    },
+    "output.vtk.enable": {
+      "internal": "output.vtk",
+      "placement": "std"
+    },
+    "output.vtk.asynchronous": {
+      "internal": "output.vtk_async",
+      "placement": "adv"
+    },
+    "output.vtk.gzip": {
+      "internal": "output.vtkhdf_gzip",
+      "placement": "adv"
+    },
+    "output.plastic_cells": {
+      "internal": "output.plastic_cells",
+      "placement": "adv"
+    },
+    "execution.threads": {
+      "internal": "output.threads",
+      "placement": "std"
+    },
+    "debug.contact_diagnostics": {
+      "internal": "output.contact_diagnostics",
+      "placement": "reference"
+    },
+    "debug.timestep_terms": {
+      "internal": "output.timestep_channels",
+      "placement": "reference"
+    },
+    "debug.event_timers": {
+      "internal": "output.event_timers",
+      "placement": "reference"
+    },
+    "debug.capture": {
+      "internal": "output.capture",
+      "placement": "reference"
+    },
+    "execution.use_cpp": {
+      "internal": "kernels.use_cpp",
+      "placement": "std"
+    },
+    "parallel.use_mpi": {
+      "internal": "parallel.use_mpi",
+      "placement": "std"
+    },
+    "parallel.contact.query_batch": {
+      "internal": "parallel.contact_query_batch",
+      "placement": "adv"
+    },
+    "parallel.contact.max_concurrent_messages": {
+      "internal": "parallel.contact_peer_window",
+      "placement": "adv"
+    },
+    "parallel.contact.balance_interval": {
+      "internal": "parallel.contact_balance_interval",
+      "placement": "adv"
+    },
+    "parallel.contact.reply_threads": {
+      "internal": "parallel.contact_reply_threads",
+      "placement": "adv"
+    },
+    "parallel.lending.contact": {
+      "internal": "parallel.contact_core_lending",
+      "placement": "adv"
+    },
+    "parallel.lending.constitutive": {
+      "internal": "parallel.constitutive_core_lending",
+      "placement": "adv"
+    },
+    "parallel.lending.min_request_bytes": {
+      "internal": "parallel.contact_lend_bytes",
+      "placement": "adv"
+    },
+    "execution.omp_wait_policy": {
+      "internal": "parallel.omp_wait_policy",
+      "placement": "adv"
+    },
+    "parallel.partition.method": {
+      "internal": "parallel.partition",
+      "placement": "adv"
+    },
+    "parallel.partition.gp.edges": {
+      "internal": "parallel.partition_edges",
+      "placement": "adv"
+    },
+    "parallel.partition.gp.focus_radius": {
+      "internal": "parallel.partition_focus_radius",
+      "placement": "adv"
+    },
+    "parallel.partition.gp.focus_weight": {
+      "internal": "parallel.partition_focus_weight",
+      "placement": "adv"
+    },
+    "parallel.partition.gp.bullet_weight": {
+      "internal": "parallel.partition_bullet_weight",
+      "placement": "adv"
+    },
+    "parallel.partition.gp.bullet_front": {
+      "internal": "parallel.partition_bullet_front",
+      "placement": "adv"
+    },
+    "parallel.partition.gp.classes": {
+      "internal": "parallel.partition_classes",
+      "placement": "adv"
+    },
+    "execution.gc.mode": {
+      "internal": "runtime.gc_policy",
+      "placement": "adv"
+    },
+    "execution.gc.refreeze_steps": {
+      "internal": "runtime.gc_refreeze_steps",
+      "placement": "adv"
+    },
+    "solvers.rtol": {
+      "internal": "solvers.pgs_rtol",
+      "placement": "adv"
+    },
+    "solvers.fe_factor": {
+      "internal": "solvers.pgs_fe_factor",
+      "placement": "adv"
+    },
+    "solvers.dc.max_sweeps": {
+      "internal": "solvers.pgs_dc_max_sweeps",
+      "placement": "adv"
+    },
+    "solvers.dc.relaxation": {
+      "internal": "solvers.pgs_dc_relaxation",
+      "placement": "adv"
+    },
+    "solvers.dc.stretch_atol": {
+      "internal": "solvers.pgs_dc_stretch_atol",
+      "placement": "adv"
+    },
+    "solvers.dc.jacobian_atol": {
+      "internal": "solvers.pgs_dc_jacobian_atol",
+      "placement": "adv"
+    },
+    "solvers.dc.cell_max_passes": {
+      "internal": "solvers.dc_cell_max_passes",
+      "placement": "adv"
+    },
+    "solvers.kin.max_sweeps": {
+      "internal": "solvers.pgs_kin_max_sweeps",
+      "placement": "adv"
+    },
+    "solvers.kin.gap_rel": {
+      "internal": "solvers.pgs_kin_gap_rel",
+      "placement": "adv"
+    },
+    "solvers.kin.i_cond_rel": {
+      "internal": "solvers.pgs_i_cond_rel",
+      "placement": "adv"
+    },
+    "debug.store_strain_tensors": {
+      "internal": "debug.store_strain_tensors",
+      "placement": "adv"
+    },
+    "debug.fric_debug": {
+      "internal": "debug.fric_debug",
+      "placement": "reference"
+    },
+    "debug.kink_diagnostic": {
+      "internal": "debug.kink_diagnostic",
+      "placement": "reference"
+    },
+    "debug.dc_debug": {
+      "internal": "debug.dc_debug",
+      "placement": "reference"
+    },
+    "debug.pd_probe": {
+      "internal": "debug.pd_probe",
+      "placement": "reference"
+    },
+    "debug.opposite_overlap": {
+      "internal": "debug.opposite_overlap",
+      "placement": "reference"
+    },
+    "debug.residue_dump_step": {
+      "internal": "debug.residue_dump_step",
+      "placement": "reference"
+    },
+    "debug.contact_event_trace": {
+      "internal": "debug.contact_event_trace",
+      "placement": "reference"
+    }
+  },
+  "capabilities": [
+    {
+      "id": "constitutive",
+      "setting": "model.constitutive_model / model.stress_rate",
+      "availability": "public",
+      "scope": "Hypo with Green\u2013Naghdi or Jaumann, or multiplicative hyper; material cards define the response.",
+      "reason": "",
+      "refuse_when": []
+    },
+    {
+      "id": "thermal",
+      "setting": "model.thermal",
+      "availability": "conditional",
+      "scope": "Adiabatic heating and optional expansion; melt damage needs a complete damage lane on every evolving body. Melt damage is a solid surrogate, not liquid-phase mechanics.",
+      "reason": "",
+      "refuse_when": []
+    },
+    {
+      "id": "integration",
+      "setting": "model.irs_order / regularization.hourglass_control",
+      "availability": "conditional",
+      "scope": "Standard, higher, or one-point integration. HEX8/WEDGE6 need hourglass stabilization at one point; TET4 has no such modes. Material hourglass is hypo/GN without thermal coupling.",
+      "reason": "",
+      "refuse_when": []
+    },
+    {
+      "id": "ownership",
+      "setting": "contact.role",
+      "availability": "conditional",
+      "scope": "One owning direction: bullet_slave, plate_slave or auto (bullet_slave). plate_slave constrains target-surface nodes and searches those near the projectile. Both is refused.",
+      "reason": "",
+      "refuse_when": []
+    },
+    {
+      "id": "removal",
+      "setting": "erosion",
+      "availability": "conditional",
+      "scope": "Damage deletion and declared numerical collapse/geometric removal are distinct. Numerical removal of unfailed material is reported separately from material failure.",
+      "reason": "",
+      "refuse_when": []
+    },
+    {
+      "id": "rigid",
+      "setting": "scenario.rigid_bullet / benchmark.case",
+      "availability": "conditional",
+      "scope": "Rigid projectile requires serial execution and one projectile. Taylor requires a deformable single projectile, plate target and TAYLOR_PLATE anvil; serial and native MPI are admitted. Taylor fixes the anvil struck face and sides. Multiple deformable projectiles and bonded assemblies are supported; bullet-bullet contact is not implemented.",
+      "reason": "",
+      "refuse_when": []
+    },
+    {
+      "id": "controls",
+      "setting": "distortion",
+      "availability": "conditional",
+      "scope": "Impulse projection, optional whole-cell correction and impulse-mode corner force; force barrier only with standard or higher integration. All paths retain geometric certification, hard limits and finite solver budgets.",
+      "reason": "",
+      "refuse_when": []
+    },
+    {
+      "id": "objective-rate-domain",
+      "setting": "model.stress_rate",
+      "availability": "public",
+      "scope": "The hypoelastic model accepts Green\u2013Naghdi (gn) and Jaumann (jaumann).",
+      "reason": "choose gn or jaumann",
+      "refuse_when": [["model.stress_rate", "not_in", ["gn", "jaumann"]]]
+    },
+    {
+      "id": "finite-scan",
+      "setting": "limits.abort",
+      "availability": "fixed",
+      "scope": "Finite-value safeguards are always enabled; this is not an authorable option.",
+      "reason": "finite-value safeguards cannot be disabled",
+      "refuse_when": [["limits.abort_on_nan", "ne", true]]
+    },
+    {
+      "id": "retained-fold-override",
+      "setting": "erosion.geometric.erode_folded_bullet_cells",
+      "availability": "conditional",
+      "scope": "The projectile-fold rule applies under plate-only geometric removal; retaining proved folds there is refused. Numerical removal is reported separately from material damage.",
+      "reason": "disabling proved-fold removal under the active projectile-fold rule is unavailable; use the automatic rule",
+      "refuse_when": [
+        ["projectile_fold_rule_applicable", "eq", true],
+        ["distortion.erode_folded_bullet_cells", "eq", false]
+      ]
+    }
+  ],
+  "notes": [
+    "Public JSON uses nested authored names; Config dataclass attributes remain internal owner names.",
+    "Physical validation is separate from software availability.",
+    "Disabled features do not execute; their coefficients may be prepared in advance."
+  ],
+  "unsupported_environment": [
+    "IMPY_SPIN_LIMIT",
+    "IMPY_DC_REST",
+    "IMPY_PAIR_NORMAL",
+    "IMPY_CONTACT_REFRESH_SHADOW",
+    "IMPY_CONTACT_SURFACE_SHADOW",
+    "IMPY_CONTACT_CONTROLLER_SHADOW",
+    "IMPY_DELETION_SNAPSHOT_TRIPWIRE",
+    "IMPY_DCF"
+  ],
+  "environment_overrides": {
+    "thermal.enable": {
+      "variable": "IMPY_THERMAL",
+      "parser": "bool"
+    },
+    "output.timestep_channels": {
+      "variable": "IMPY_TIMESTEP_TERMS",
+      "parser": "bool"
+    },
+    "output.event_timers": {
+      "variable": "IMPY_EVENT_TIMERS",
+      "parser": "int"
+    },
+    "thermal.dilatation": {
+      "variable": "IMPY_THERMAL_DILATATION",
+      "parser": "bool"
+    },
+    "thermal.beta": {
+      "variable": "IMPY_THERMAL_BETA",
+      "parser": "float"
+    },
+    "model.irs_order": {
+      "variable": "IMPY_IRS_ORDER",
+      "parser": "int"
+    },
+    "regularization.hourglass_control": {
+      "variable": "IMPY_HOURGLASS",
+      "parser": "lower"
+    },
+    "model.constitutive_model": {
+      "variable": "IMPY_VOL_MODEL",
+      "parser": "lower"
+    },
+    "model.stress_rate": {
+      "variable": "IMPY_STRESS_RATE",
+      "parser": "str"
+    },
+    "time.cfl_safety": {
+      "variable": "IMPY_CFL_SAFETY",
+      "parser": "float"
+    },
+    "time.contact_cfl": {
+      "variable": "IMPY_CONTACT_CFL",
+      "parser": "float"
+    },
+    "time.step_regrowth": {
+      "variable": "IMPY_STEP_GROWTH",
+      "parser": "bool"
+    },
+    "time.t_end": {
+      "variable": "IMPY_TEND",
+      "parser": "float"
+    },
+    "time.energy_closure_tol": {
+      "variable": "IMPY_ENERGY_TOL",
+      "parser": "float"
+    },
+    "time.dt_composite": {
+      "variable": "IMPY_DT_COMPOSITE",
+      "parser": "bool"
+    },
+    "time.dt_acc_budget": {
+      "variable": "IMPY_DT_WORK_RESIDUAL_LIMIT",
+      "parser": "float"
+    },
+    "contact.damping_ratio": {
+      "variable": "IMPY_CONTACT_DAMPING_RATIO",
+      "parser": "float"
+    },
+    "contact.role": {
+      "variable": "IMPY_CONTACT_ROLE",
+      "parser": "lower"
+    },
+    "contact.forward_slave_zone": {
+      "variable": "IMPY_FORWARD_SLAVE_ZONE",
+      "parser": "lower"
+    },
+    "contact.expose_interior": {
+      "variable": "IMPY_EXPOSE_INTERIOR",
+      "parser": "bool"
+    },
+    "contact.taumax": {
+      "variable": "IMPY_TAUMAX",
+      "parser": "bool"
+    },
+    "contact.kin_contact": {
+      "variable": "IMPY_KIN_CONTACT",
+      "parser": "bool"
+    },
+    "contact.surf_all": {
+      "variable": "IMPY_SURF_ALL",
+      "parser": "bool"
+    },
+    "contact.overlap_offset": {
+      "variable": "IMPY_OVERLAP_OFFSET",
+      "parser": "bool"
+    },
+    "contact.kn_mode": {
+      "variable": "IMPY_KN_MODE",
+      "parser": "lower"
+    },
+    "contact.kn_beta": {
+      "variable": "IMPY_KN_BETA",
+      "parser": "float"
+    },
+    "kernels.use_cpp": {
+      "variable": "IMPY_USE_CPP",
+      "parser": "bool"
+    },
+    "kernels.force_integrator": {
+      "variable": "IMPY_FORCE_INTEGRATOR",
+      "parser": "lower"
+    },
+    "kernels.mass_assembly": {
+      "variable": "IMPY_MASS_ASSEMBLY",
+      "parser": "lower"
+    },
+    "parallel.use_mpi": {
+      "variable": "IMPY_USE_MPI",
+      "parser": "bool"
+    },
+    "parallel.threads_per_rank": {
+      "variable": "IMPY_THREADS_PER_RANK",
+      "parser": "int"
+    },
+    "parallel.mpi_contact_mode": {
+      "variable": "IMPY_MPI_CONTACT_MODE",
+      "parser": "lower"
+    },
+    "parallel.contact_query_batch": {
+      "variable": "IMPY_CONTACT_QUERY_BATCH",
+      "parser": "int"
+    },
+    "parallel.contact_peer_window": {
+      "variable": "IMPY_CONTACT_MAX_CONCURRENT_MESSAGES",
+      "parser": "int"
+    },
+    "parallel.contact_balance_interval": {
+      "variable": "IMPY_CONTACT_BALANCE_INTERVAL",
+      "parser": "int"
+    },
+    "parallel.contact_reply_threads": {
+      "variable": "IMPY_CONTACT_REPLY_THREADS",
+      "parser": "int"
+    },
+    "parallel.contact_core_lending": {
+      "variable": "IMPY_CONTACT_CORE_LENDING",
+      "parser": "lower"
+    },
+    "parallel.contact_lend_bytes": {
+      "variable": "IMPY_CONTACT_MIN_REQUEST_BYTES",
+      "parser": "int"
+    },
+    "parallel.constitutive_core_lending": {
+      "variable": "IMPY_CONSTITUTIVE_CORE_LENDING",
+      "parser": "lower"
+    },
+    "parallel.omp_wait_policy": {
+      "variable": "OMP_WAIT_POLICY",
+      "parser": "lower"
+    },
+    "parallel.partition": {
+      "variable": "IMPY_PARTITION",
+      "parser": "lower"
+    },
+    "parallel.partition_edges": {
+      "variable": "IMPY_PARTITION_EDGES",
+      "parser": "lower"
+    },
+    "parallel.partition_focus_radius": {
+      "variable": "IMPY_PARTITION_FOCUS_RADIUS",
+      "parser": "float"
+    },
+    "parallel.partition_focus_weight": {
+      "variable": "IMPY_PARTITION_FOCUS_WEIGHT",
+      "parser": "float"
+    },
+    "parallel.partition_bullet_weight": {
+      "variable": "IMPY_PARTITION_BULLET_WEIGHT",
+      "parser": "float"
+    },
+    "parallel.partition_bullet_front": {
+      "variable": "IMPY_PARTITION_BULLET_FRONT",
+      "parser": "float"
+    },
+    "parallel.partition_classes": {
+      "variable": "IMPY_PARTITION_CLASSES",
+      "parser": "lower"
+    },
+    "runtime.gc_policy": {
+      "variable": "IMPY_GC_MODE",
+      "parser": "lower"
+    },
+    "runtime.gc_refreeze_steps": {
+      "variable": "IMPY_GC_REFREEZE_STEPS",
+      "parser": "int"
+    },
+    "contact.cap_mode": {
+      "variable": "IMPY_CONTACT_CAP",
+      "parser": "lower"
+    },
+    "distortion.dc_mode": {
+      "variable": "IMPY_DC",
+      "parser": "lower"
+    },
+    "distortion.erode_folded_bullet_cells": {
+      "variable": "IMPY_ERODE_FOLDED_BULLET",
+      "parser": "bool"
+    },
+    "distortion.delete_collapsed_elements": {
+      "variable": "IMPY_DELETE_COLLAPSED_ELEMENTS",
+      "parser": "bool"
+    },
+    "distortion.dc_corner": {
+      "variable": "IMPY_DC_CORNER",
+      "parser": "bool"
+    },
+    "distortion.corner_force": {
+      "variable": "IMPY_CORNER_FORCE",
+      "parser": "bool"
+    },
+    "regularization.enable_bulk_visc": {
+      "variable": "IMPY_BULK_VISC",
+      "parser": "bool"
+    },
+    "geometry.plate_t": {
+      "variable": "IMPY_PLATE_T",
+      "parser": "float"
+    },
+    "geometry.bullet_geom": {
+      "variable": "IMPY_BULLET_GEOM",
+      "parser": "str"
+    },
+    "geometry.bullet_r": {
+      "variable": "IMPY_BULLET_R",
+      "parser": "float"
+    },
+    "geometry.nose_len": {
+      "variable": "IMPY_NOSE_LEN",
+      "parser": "float"
+    },
+    "geometry.tip_r": {
+      "variable": "IMPY_TIP_R",
+      "parser": "float"
+    },
+    "geometry.l_bullet": {
+      "variable": "IMPY_BULLET_LCYL",
+      "parser": "float"
+    },
+    "scenario.rigid_bullet": {
+      "variable": "IMPY_RIGID_BULLET",
+      "parser": "bool"
+    },
+    "scenario.bullet_mass_override": {
+      "variable": "IMPY_BULLET_MASS",
+      "parser": "float"
+    },
+    "scenario.bullet_density_scale": {
+      "variable": "IMPY_BULLET_DENSITY_SCALE",
+      "parser": "float"
+    },
+    "scenario.v_bullet": {
+      "variable": "IMPY_V_BULLET",
+      "parser": "float"
+    },
+    "geometry.tilt_deg": {
+      "variable": "IMPY_TILT_DEG",
+      "parser": "float"
+    },
+    "scenario.mu_fric": {
+      "variable": "IMPY_MU_FRIC",
+      "parser": "float"
+    },
+    "scenario.taylor": {
+      "variable": "IMPY_TAYLOR",
+      "parser": "bool"
+    },
+    "geometry.h_divisor": {
+      "variable": "IMPY_H_DIVISOR",
+      "parser": "float"
+    },
+    "geometry.nz_plate": {
+      "variable": "IMPY_NZ_PLATE",
+      "parser": "int"
+    },
+    "geometry.ntheta_bullet": {
+      "variable": "IMPY_NTHETA_BULLET",
+      "parser": "int"
+    },
+    "output.vtk": {
+      "variable": "IMPY_VTK",
+      "parser": "bool"
+    },
+    "output.archive_sources": {
+      "variable": "IMPY_ARCHIVE_SOURCES",
+      "parser": "bool"
+    },
+    "output.mon_every": {
+      "variable": "IMPY_MON_EVERY",
+      "parser": "int"
+    },
+    "debug.fric_debug": {
+      "variable": "IMPY_FRIC_DEBUG",
+      "parser": "bool"
+    },
+    "debug.debug_norms": {
+      "variable": "IMPY_DEBUG_NORMS",
+      "parser": "bool"
+    },
+    "debug.kink_diagnostic": {
+      "variable": "IMPY_KINK_DIAGNOSTIC",
+      "parser": "bool"
+    },
+    "debug.store_strain_tensors": {
+      "variable": "IMPY_STORE_STRAIN_TENSORS",
+      "parser": "bool"
+    },
+    "debug.dc_debug": {
+      "variable": "IMPY_DC_DEBUG",
+      "parser": "bool"
+    },
+    "materials.plate_card": {
+      "variable": "IMPY_PLATE_MAT",
+      "parser": "str"
+    },
+    "materials.bullet_card": {
+      "variable": "IMPY_BULLET_MAT",
+      "parser": "str"
+    },
+    "debug.pd_probe": {
+      "variable": "IMPY_PD_PROBE",
+      "parser": "bool"
+    },
+    "debug.opposite_overlap": {
+      "variable": "IMPY_OPPOSITE_OVERLAP",
+      "parser": "bool"
+    },
+    "debug.residue_dump_step": {
+      "variable": "IMPY_RESIDUE_DUMP_STEP",
+      "parser": "int"
+    },
+    "output.threads": {
+      "variable": "IMPY_THREADS",
+      "parser": "int"
+    }
+  }
+}
