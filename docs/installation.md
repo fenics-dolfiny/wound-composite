@@ -311,7 +311,8 @@ one thread.
 
 ### Python library use
 
-You can also drive the solver from Python. The
+To control the time loop or transfer loads to another model, see
+[Run a case from Python and transfer bushing loads](imppy/python_api.md). The
 [API example](../demo/imppy/gmsh_dolfiny/contact_api.py) reads the input pair,
 generates the mesh, advances the accepted states and closes its history and
 VTKHDF writers:

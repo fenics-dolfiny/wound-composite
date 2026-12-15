@@ -181,8 +181,8 @@ import numpy as np
 from imppy.loads import BushingLoads
 
 loads = BushingLoads.read("results/assembly/bushing_loads.npz")
-if loads.metadata["status"] != "completed" or not len(loads.time):
-    raise ValueError("Check run_status.json before transferring partial loads")
+if loads.metadata.get("status") != "completed" or not len(loads.time):
+    raise ValueError("Check the recording status and load history before transfer")
 edges = np.linspace(loads.lower[0], loads.upper[-1], 101)
 force, moment = loads.resample(edges, points=loads.reference_centre)
 ```
@@ -197,17 +197,16 @@ layout as the receiver. It pairs centres with `loads.match` and calls
 `imppy.loads.assign_vertex_values` to fill continuous vector P1 fields
 in DOLFINx. Missing or ambiguous matches leave the field unchanged.
 
-**Record from Python.** Construct `imppy.coupling.BushingLoads(solver)` and
-call `record()` once after every accepted `advance`, on all ranks. Call
-`write(path)` collectively to save the history. The [live example](../../demo/coupling/live_loads.py)
-passes loads directly to a core callback. Both examples transfer loads
-one way. The core response does not feed back into the source model.
+**Record from Python.** See how to [record each accepted step](python_api.md#read-loads-at-each-step)
+with `imppy.coupling.BushingLoads` or [pass loads to a live core callback](python_api.md#send-loads-to-the-core-live).
 
 The driver publishes the file during cleanup. `metadata.status` is
 `completed`, `interrupted` or `aborted`. Compare `recorded_steps` with
 `accepted_steps` if observation failed. A stop before the first increment
 can leave an empty history. A hard kill or a failure before recorder
 setup can leave no file. See `run_status.json` for the final verdict.
+For [archives written from a script](python_api.md#replay-a-saved-history),
+the caller supplies `status` and `accepted_steps`.
 
 ### Run setup keys
 

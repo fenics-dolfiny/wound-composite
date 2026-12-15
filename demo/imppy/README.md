@@ -38,7 +38,8 @@ Pass the run directory to the inspector, for example
 `python -B -m imppy.tools.inspect_run results/first-run`. The
 [output guide](../../docs/imppy/output.md) explains completion and assessment separately.
 
-For direct library use, the executable
+For a script you can adapt, see [Python and live coupling](../../docs/imppy/python_api.md).
+The executable
 [Python API example](gmsh_dolfiny/contact_api.py) constructs a mesh, advances
 accepted states and writes history/VTKHDF:
 

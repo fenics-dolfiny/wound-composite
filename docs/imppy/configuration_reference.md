@@ -1289,12 +1289,10 @@ A few choices are not configurable:
 
 ## Python API and execution flow
 
-The command-line driver is a thin layer over a Python API that you can call
-from your own script. The
-[API example](../../demo/imppy/gmsh_dolfiny/contact_api.py) shows a complete
-lifecycle of mesh, solver and output, and its
-[launch command](../installation.md#python-library-use) uses the same
-environment as the CLI.
+Start with the [Python script and live coupling examples](python_api.md).
+The [complete API example](../../demo/imppy/gmsh_dolfiny/contact_api.py)
+adds MPI and file output. Its [launch command](../installation.md#python-library-use)
+uses the same environment as the CLI.
 
 ### Build the configuration
 

@@ -32,7 +32,8 @@ Read these in order the first time.
 | Find a column or a field in an output file           | [Histories and tables](output.md#histories-and-tables)                                              |
 | Open the fields in ParaView or PyVista               | [Visualization](output.md#visualization)                                                            |
 | Read the equations and the model's limits            | [Theory](theory.md), [model boundaries](theory.md#model-boundaries)                                 |
-| Drive the solver from Python                         | [Python API](configuration_reference.md#python-api-and-execution-flow)                              |
+| Run a case from a Python script                      | [Example](python_api.md), [API reference](configuration_reference.md#python-api-and-execution-flow) |
+| Transfer bushing loads to another model              | [Live loads](python_api.md#send-loads-to-the-core-live), [file](output.md#bushing-load-file)        |
 | Look up a term                                       | [Glossary](concepts.md#glossary)                                                                    |
 
 ## Conventions

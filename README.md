@@ -48,11 +48,13 @@ python -B -m imppy.tools.inspect_run results/first-run
 
 ## Transfer loads to the core
 
-For an assembly, `--bushing-loads` records loads and motion at each
-accepted step. Use `imppy.loads.BushingLoads` to prepare forces and moments
-on the receiving time grid. The [coupling guide](docs/imppy/output.md#bushing-load-file)
-covers the archive, live transfer and model limits.
-To apply four synthetic loads to a core layout, run
+You can [run a case from a Python script](docs/imppy/python_api.md) and
+[send bushing loads to a callback](docs/imppy/python_api.md#send-loads-to-the-core-live)
+after each accepted step. To run the core later, add `--bushing-loads` to
+an assembly run and [read the saved history](docs/imppy/output.md#bushing-load-file)
+on the core's time grid. Both methods transfer loads one way.
+
+To map four synthetic loads to a core layout, run
 
 ```sh
 python -B -P demo/coupling/core_from_loads.py --output results/core-loads
@@ -87,7 +89,8 @@ Start with the [core model examples](docs/core/README.md) or the
 | Set up a case, choose its numerical treatment or supply a mesh | [Configuration reference](docs/imppy/configuration_reference.md)                     |
 | Read results, assess checks, plot history or diagnose a stop   | [Output](docs/imppy/output.md)                                                       |
 | Understand the equations and model assumptions                 | [Theory](docs/imppy/theory.md)                                                       |
-| Use the Python library API                                     | [API lifecycle](docs/imppy/configuration_reference.md#python-api-and-execution-flow) |
+| Run a script or couple a model during a simulation             | [Python API and live coupling](docs/imppy/python_api.md)                             |
+| Check the solver and output lifecycle                          | [API reference](docs/imppy/configuration_reference.md#python-api-and-execution-flow) |
 
 Start a new case from the [standard](demo/imppy/config.template.json) and
 [advanced](demo/imppy/config.advanced.template.json) templates or an [example pair](demo/imppy/README.md).
