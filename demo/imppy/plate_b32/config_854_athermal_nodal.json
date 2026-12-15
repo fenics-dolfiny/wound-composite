@@ -1,0 +1,108 @@
+{
+  "_description": "20 microsecond, 854 m/s athermal B32 projectile impact on an Al2024-T3 plate with nodal contact, kn_beta=1 and numerical removal instead of distortion control.",
+  "_units": "Lengths in metres; plate 100 x 100 x 4 mm; flat tip radius 0.25 mm; initial clearance 0.5 mm.",
+  "_notes": [
+    "kn_beta=1 is the library default penalty multiplier; assess enforcement with the penalty-selection procedure in docs/imppy/configuration_reference.md.",
+    "Plate target sizes are 0.510012 mm in the impact zone, 0.7140168 mm in the transition ring and 1.05 mm in the far field, with 3 thickness layers. Actual edges are measured after meshing.",
+    "The projectile uses 40 sectors, 5 radial rings, 20 cylinder layers and 14 conical nose layers. bullet_density_scale=0.999786 is an authored mass input.",
+    "Distortion control is off. First-failed-point plate damage deletion, collapsed-cell deletion on both bodies and plate geometric erosion at J/J_ref=0.05 are enabled. The automatic projectile-fold rule also removes proven-folded projectile cells. Projectile constitutive damage and thermal coupling are off.",
+    "Collapse and geometric removal are numerical removal policies; run_status.json reports what they remove in its removal record.",
+    "The authored horizon is 20 microseconds; visualization and monitor cadence follow output. IMPY_* environment variables can override settings."
+  ],
+  "model": {
+    "thermal": {
+      "enable": false,
+      "dilatation": false
+    },
+    "damage": {
+      "enable": true,
+      "bullet": false
+    }
+  },
+  "time": {
+    "t_end": 2e-5
+  },
+  "scenario": {
+    "v_bullet": 854.0
+  },
+  "geometry": {
+    "target": "plate",
+    "plate": {
+      "lx": 0.1,
+      "ly": 0.1,
+      "thickness": 0.004
+    },
+    "bullet": {
+      "preset": "b32core",
+      "tip_radius": 0.00025,
+      "nose_length": 0.0075,
+      "length": 0.0202
+    },
+    "impact": {
+      "tip_z": -0.0005,
+      "x0": 0.0,
+      "y0": 0.0,
+      "tilt_deg": 0.0,
+      "bullets": null
+    }
+  },
+  "mesh": {
+    "bullet": {
+      "ntheta": 40,
+      "nr": 5,
+      "nz_cyl": 20,
+      "nz_nose": 15
+    },
+    "refinement": {
+      "zones": [
+        {
+          "x": 0.0,
+          "y": 0.0,
+          "r_factor": 3.2258,
+          "h_factor": 0.16452
+        }
+      ]
+    },
+    "plate": {
+      "h_outer_factor": 0.2625,
+      "nz": 3
+    }
+  },
+  "materials": {
+    "plate": "AL2024-T3",
+    "bullet": "B32APICORE"
+  },
+  "contact": {
+    "friction": {
+      "mu": 0.3
+    },
+    "kn_beta": 1.0
+  },
+  "erosion": {
+    "element_deletion": {
+      "enable": true,
+      "min_failed_points": 1
+    },
+    "collapse_deletion": {
+      "enable": true
+    },
+    "geometric": {
+      "enable": true
+    }
+  },
+  "distortion": {
+    "dc_mode": "off",
+    "corner_force": {
+      "enable": false
+    }
+  },
+  "output": {
+    "vtk": {
+      "enable": true
+    },
+    "mon_every": 130
+  },
+  "execution": {
+    "use_cpp": true
+  }
+}

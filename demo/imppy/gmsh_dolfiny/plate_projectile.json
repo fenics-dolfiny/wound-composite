@@ -1,0 +1,106 @@
+{
+  "_description": "Small plate/projectile execution example: 100 m/s, 0.1 microsecond, nodal contact and VTKHDF output.",
+  "model": {
+    "irs_order": 1,
+    "damage": {
+      "enable": true,
+      "bullet": false
+    }
+  },
+  "time": {
+    "t_end": 1e-7
+  },
+  "scenario": {
+    "v_bullet": 100.0
+  },
+  "geometry": {
+    "target": "plate",
+    "plate": {
+      "lx": 0.004,
+      "ly": 0.004,
+      "thickness": 0.001
+    },
+    "bullet": {
+      "preset": "legacy",
+      "radius": 0.0005,
+      "length": 0.001,
+      "nose_type": "cone",
+      "nose_length": 0.001,
+      "tip_radius": 0.0003
+    },
+    "impact": {
+      "tip_z": -1e-6
+    }
+  },
+  "mesh": {
+    "plate": {
+      "nz": 2,
+      "h_outer_factor": 1.0
+    },
+    "bullet": {
+      "nr": 2,
+      "ntheta": 8,
+      "nz_cyl": 2,
+      "nz_nose": 2
+    },
+    "refinement": {
+      "zones": [
+        {
+          "x": 0.0,
+          "y": 0.0,
+          "r_factor": 1.5,
+          "h_factor": 1.0
+        }
+      ]
+    }
+  },
+  "contact": {
+    "friction": {
+      "mu": 0.0
+    },
+    "role": "bullet_slave",
+    "damping_ratio": 0.0
+  },
+  "erosion": {
+    "element_deletion": {
+      "enable": true,
+      "min_failed_points": 1
+    },
+    "collapse_deletion": {
+      "enable": true
+    },
+    "geometric": {
+      "enable": true
+    }
+  },
+  "distortion": {
+    "dc_mode": "off",
+    "corner_force": {
+      "enable": false
+    }
+  },
+  "regularization": {
+    "bulk_visc": {
+      "enable": false
+    },
+    "hourglass_control": "off"
+  },
+  "output": {
+    "probe": {
+      "r": 0.0005,
+      "z": 0.0005
+    },
+    "vtk": {
+      "enable": true
+    },
+    "mon_every": 1,
+    "archive_sources": false
+  },
+  "execution": {
+    "threads": 1,
+    "use_cpp": false
+  },
+  "parallel": {
+    "use_mpi": false
+  }
+}

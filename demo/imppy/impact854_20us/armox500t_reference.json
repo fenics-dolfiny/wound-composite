@@ -1,0 +1,118 @@
+{
+  "_description": "20 microsecond, 854 m/s Armox plate impact with nodal contact, distortion control off and numerical removal on; the ARMOX500T-ABQDECK card reproduces a reference input deck's material function.",
+  "_units": "Lengths in metres; plate 100 x 100 x 4 mm; projectile 7.92 mm calibre x 37.0 mm, flat tip radius 0.325 mm; initial clearance 0.5 mm.",
+  "_notes": [
+    "Target damage and first-point deletion are enabled. DC is off; geometric target removal, automatic projectile-fold removal and collapse removal on both bodies can remove unfailed material.",
+    "Native MPI with core lending and visualization. Runs on N >= 3 ranks. Lending needs one distinct logical CPU (hardware thread) per rank and the other demo/imppy/README.md conditions; otherwise turn it off as described there. Store results on scratch on scheduled clusters.",
+    "kn_beta=5.6884740233218 is a case-specific enforcement input; the library default is 1. Reassess enforcement when geometry, mesh or material changes.",
+    "Read the numerical assessments in run_status.json together with the completion status."
+  ],
+  "model": {
+    "irs_order": 1,
+    "thermal": {
+      "enable": false,
+      "dilatation": false
+    },
+    "damage": {
+      "enable": true,
+      "bullet": false
+    }
+  },
+  "time": {
+    "t_end": 2e-5
+  },
+  "scenario": {
+    "v_bullet": 854.0
+  },
+  "geometry": {
+    "target": "plate",
+    "plate": {
+      "lx": 0.1,
+      "ly": 0.1,
+      "thickness": 0.004
+    },
+    "bullet": {
+      "preset": "b32core",
+      "radius": 0.00396,
+      "tip_radius": 0.000325,
+      "nose_length": 0.0158,
+      "length": 0.0212
+    },
+    "impact": {
+      "tip_z": -0.0005,
+      "x0": 0.0,
+      "y0": 0.0,
+      "tilt_deg": 0.0,
+      "bullets": null
+    }
+  },
+  "mesh": {
+    "bullet": {
+      "ntheta": 52,
+      "nr": 6,
+      "nz_cyl": 21,
+      "nz_nose": 30
+    },
+    "refinement": {
+      "zones": [
+        {
+          "x": 0.0,
+          "y": 0.0,
+          "r_factor": 3.2258,
+          "h_factor": 0.12879
+        }
+      ]
+    },
+    "plate": {
+      "h_outer_factor": 0.2625,
+      "nz": 3
+    }
+  },
+  "materials": {
+    "plate": "ARMOX500T-ABQDECK",
+    "bullet": "B32APICORE"
+  },
+  "contact": {
+    "friction": {
+      "mu": 0.3
+    },
+    "kn_beta": 5.6884740233218,
+    "role": "bullet_slave",
+    "damping_ratio": 0.0
+  },
+  "erosion": {
+    "element_deletion": {
+      "enable": true,
+      "min_failed_points": 1
+    },
+    "collapse_deletion": {
+      "enable": true
+    },
+    "geometric": {
+      "enable": true
+    }
+  },
+  "distortion": {
+    "dc_mode": "off",
+    "corner_force": {
+      "enable": false
+    }
+  },
+  "regularization": {
+    "hourglass_control": "off"
+  },
+  "output": {
+    "vtk": {
+      "enable": true
+    },
+    "mon_every": 130,
+    "archive_sources": false
+  },
+  "execution": {
+    "threads": 1,
+    "use_cpp": true
+  },
+  "parallel": {
+    "use_mpi": true
+  }
+}

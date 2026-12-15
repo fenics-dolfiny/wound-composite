@@ -1,0 +1,315 @@
+// IMPPY: standard case settings.
+//
+// Use it together with the advanced file. Both files share one tree of sections; a parameter
+// may be set in only one of them (repeating it across the pair is rejected).
+// A feature subsection starts with its switch ("enable" or a mode); its settings sit beside the
+// switch, here or under the same path in the advanced file. Other subsections are plain groups.
+// null on a preset-controlled value inherits the preset. The template selects the recommended
+// path (docs/imppy/configuration_reference.md#choosing-a-model-path): DC off, target damage/deletion
+// and numerical removal on. These mechanics match the library defaults.
+// Order: defaults/presets, input pair, environment, then forced Taylor/MPI values.
+// See docs/imppy/configuration_index.md#compatibility-and-activation for the complete combination table.
+// Comments (//) are allowed.
+{
+  "model": {
+    // Integration-rule selection, not element order: 0 = one point (needs native kernels;
+    // HEX8/WEDGE6 requires regularization.hourglass_control; TET4-only meshes are exempt);
+    // 1 = standard (8 / 6 / 1 points on HEX8 / WEDGE6 / TET4); 2 = higher (27 / 18 / 1).
+    // One-point rejects distortion.dc_mode="force" and strain-rate viscosity.
+    "irs_order": 1,
+    // "hypo" (objective-rate J2) | "hyper" (multiplicative elastoplasticity, F = Fe Fp).
+    "constitutive_model": "hypo",
+    // Hypo only: "gn" (Green-Naghdi) | "jaumann". Hyper uses its multiplicative update.
+    "stress_rate": "gn",
+    "thermal": {
+      // Level 1: adiabatic heating with step-frozen Johnson-Cook strength and damage coupling;
+      // no heat conduction.
+      "enable": false,
+      // Level 2 thermal expansion; needs enable = true and the card's thermal.alpha. Hypo uses
+      // a constant-K state hydrostat with its deviator unchanged.
+      "dilatation": false
+    },
+    "damage": {
+      // Ductile damage: Johnson-Cook initiation, then fracture-energy softening with the element
+      // characteristic length. A damage-enabled body needs a complete fracture card
+      // (status cited-calibration or derived-proxy), or an explicit no-fracture declaration.
+      // At least one enabled deformable body must have a complete fracture card.
+      // Enabled by default for target damage and geometric removal.
+      "enable": true,
+      // Bullet damage, subordinate to enable. false keeps the bullet's strength and plasticity
+      // but disables its initiation, softening and damage-driven deletion. The default
+      // WELDOX460E card has no fracture energy: plate-only damage needs false or another card.
+      // Disabled by default; projectile numerical removal is independent of damage.
+      "bullet": false
+    }
+  },
+
+  "time": {
+    // [s] simulation end time.
+    "t_end": 5e-5,
+    // Effective CFL factor, strictly between 0 and 1. Values above the 0.9 assessment threshold
+    // are reported separately from input validation.
+    "cfl_safety": 0.9
+  },
+
+  "scenario": {
+    // [m/s] impact speed along the bullet axis.
+    "v_bullet": 500.0,
+    "rigid_bullet": {
+      // Serial only: project the bullet's nodal velocities onto a rigid-body motion.
+      "enable": false
+    }
+  },
+
+  "benchmark": {
+    // "none" | "taylor". taylor = Taylor-bar cross-check: flat nose against a quasi-rigid elastic
+    // anvil (card TAYLOR_PLATE) whose struck face and sides are fixed.
+    // Taylor forces a flat nose and friction 0.05, including over IMPY_MU_FRIC.
+    // A non-null target card must be TAYLOR_PLATE; rigid/multiple projectiles and assemblies are rejected.
+    // With taylor, set model.damage.enable and erosion.element_deletion.enable to false, or enable
+    // projectile damage with a complete fracture card.
+    "case": "none"
+  },
+
+  "geometry": {
+    // "plate" (default) | "assembly" (two plates bonded by flanged posts; see geometry.assembly
+    // and mesh.assembly). Both put the impact face at z = 0 with the bullet below it, moving
+    // toward +z. An assembly needs plate dimensions large enough for its post centres and
+    // flange radii; start from a shipped assembly pair.
+    "target": "plate",
+    "plate": {
+      // [m] extents in x and y, and thickness (an assembly uses them for each of its plates).
+      "lx": 0.08,
+      "ly": 0.1,
+      "thickness": 0.004
+    },
+    "bullet": {
+      // Shape preset: "legacy" (hemispherical nose) | "b32core" (conical core). null values
+      // below inherit the preset; non-null values override it.
+      "preset": "legacy",
+      // [m] radius; preset: legacy 0.005, b32core 0.0031.
+      "radius": null,
+      // [m] cylindrical length, excluding the nose; preset: legacy 0.0219, b32core 0.0202.
+      "length": null,
+      // "hemi" | "cone"; preset: legacy hemi, b32core cone.
+      "nose_type": null,
+      // [m] cone axial length, positive for a cone, unused otherwise; preset: b32core 0.008.
+      "nose_length": null,
+      // [m] cap radius of a truncated cone, in (0, radius); preset: b32core 0.0006.
+      "tip_radius": null,
+      // [m] truncation of a hemispherical nose. Cone and Taylor shapes use zero.
+      "tip_truncation": 0.00015
+    },
+    "impact": {
+      // [m] impact point of a single bullet. null = (0, 0), the plate centre, or placement by
+      // the bullets list below. Explicit values cannot be combined with that list.
+      "x0": null,
+      "y0": null,
+      // [m] initial tip position on the impact axis; finite and < 0 (below the impact face).
+      "tip_z": -0.0001,
+      // [deg] tilt from +z (in the x-z plane at azimuth 0) for bullets without their own.
+      "tilt_deg": 0.0,
+      // null = one bullet at (x0, y0). Otherwise a list of identical bullets:
+      // [{"x": .., "y": .., "z": .., "tilt_deg": .., "azimuth_deg": .., "r_factor": .., "h_factor": ..}].
+      // r_factor and h_factor multiply geometry.bullet.radius (defaults 2.5 and 0.2). x and y are required;
+      // z defaults to tip_z, tilt_deg to the value above, azimuth_deg (from +x toward +y) to 0.
+      "bullets": null
+    },
+    "assembly": {
+      // Read only with target = "assembly". null values follow the selected profile.
+      // "two_flange" (bonded two-flange stack) | "four_flange" (four stepped flanges, plate
+      // placement set by plate_seating).
+      "bushing_profile": "two_flange",
+      // four_flange only: "centered" | "inner_flange" | "end_faces"; null = end_faces.
+      "plate_seating": null,
+      // [m] flange radius; profile: two_flange 0.010, four_flange 0.0125.
+      "flange_radius": null,
+      // [m] post radius, smaller than the flange radius; profile: 0.004.
+      "shaft_radius": null,
+      // [m] thickness of each flange; profile: two_flange 0.004, four_flange 0.002.
+      "flange_thickness": null,
+      // [m] clear shaft length between the two flanges (four_flange: between the inner flanges);
+      // profile: 0.015.
+      "shaft_length": null,
+      // [m] four_flange only: clear gap within each end pair. With centered or inner_flange
+      // seating the plate thickness must not exceed it.
+      "flange_pair_gap": 0.005,
+      // [m] absolute (x, y) post centres.
+      "centers": [
+        [0.035, 0.035],
+        [0.035, -0.035],
+        [-0.035, -0.035],
+        [-0.035, 0.035]
+      ]
+    }
+  },
+
+  "mesh": {
+    // Discretization requests, not convergence criteria; delivered sizes are not summarized. Inspect edge lengths in mesh.msh or impact.vtkhdf.
+    "plate": {
+      // Uniform layers through the plate thickness; integer >= 1.
+      "nz": 4,
+      // Far-field element size as a multiple of the plate thickness; > 0.
+      "h_outer_factor": 5.0
+    },
+    "bullet": {
+      // Circumferential divisions; integer >= 6.
+      "ntheta": 12,
+      // Radial divisions of the cross-section; integer >= 1.
+      "nr": 3,
+      // Axial divisions of the cylindrical body; integer >= 1.
+      "nz_cyl": 5,
+      // Nose node levels including the shoulder, integer >= 2. Cone/truncated nose:
+      // nz_nose-1 layers; untruncated hemisphere: nz_nose layers ending at the apex.
+      "nz_nose": 8
+    },
+    "refinement": {
+      // null = one in-plane zone per projectile; r_factor/h_factor multiply its radius (defaults 2.5/0.2). Otherwise a target-only list
+      // [{"x": .., "y": .., "r_factor": .., "h_factor": ..}] that must cover every tip. Zones may
+      // overlap (the finer request wins) and do not create separate plates.
+      "zones": null
+    },
+    "assembly": {
+      // Read only with geometry.target = "assembly". null values follow the profile.
+      // Layers through each flange; profile: two_flange 2, four_flange 4.
+      "nz_flange": null,
+      // Layers along each shaft; profile: two_flange 3, four_flange 15.
+      "nz_shaft": null,
+      // four_flange: layers per exposed end-pair shaft segment; 5 with end_faces, else 1.
+      "nz_pair_clearance": null,
+      // Shaft diameter divided by the local target element size.
+      "n_shaft": 10,
+      // Twice the radial flange width divided by the local target size; profile: two_flange 10,
+      // four_flange 17.
+      "n_flange": null
+    }
+  },
+
+  "materials": {
+    // Card names in materials.json. A card carries its own sources and declarations;
+    // eqp_calibration_max records the fitted strain range without changing the hardening.
+    // Plate card, a key of "plates": ABQREF-AL | AL2024-T3 | ARMOX500T | ARMOX500T-ABQDECK |
+    // TAYLOR_PLATE. null = AL2024-T3, or TAYLOR_PLATE with benchmark.case = "taylor".
+    "plate": null,
+    // Bullet card, a key of "bullets": B32APICORE | B32APICORE-MELTPROXY | APM2CORE | WELDOX460E.
+    // null follows geometry.bullet.preset: b32core -> B32APICORE, otherwise WELDOX460E.
+    "bullet": null
+  },
+
+  "contact": {
+    // Nodal ownership: "bullet_slave" | "plate_slave" | "auto" (= bullet_slave) | "both"
+    // (rejected for nodal contact); serial and native MPI. plate_slave constrains target-surface
+    // nodes and searches those near the projectile.
+    "role": "bullet_slave",
+    // Finite positive multiplier of the reference elastic volume-element stiffness scale. Choose it
+    // against an enforcement requirement (docs/imppy/configuration_reference.md#choose-the-penalty-multiplier).
+    "kn_beta": 1.0,
+    // Reference-layer normal damping parameter in [0, 1], not the pair modal ratio; 0 = undamped.
+    "damping_ratio": 0.0,
+    "friction": {
+      // Coulomb coefficient; 0 = frictionless. benchmark.case = "taylor" sets 0.05.
+      "mu": 0.3
+    }
+  },
+
+  "erosion": {
+    // Element removal is enabled by default. Damage deletion follows the enabled fracture law.
+    // Collapse and geometric removal are numerical criteria that can delete unfailed material;
+    // run_status.json reports such removal.
+    "element_deletion": {
+      // Delete elements whose damage has failed; requires model.damage.enable. Damage without
+      // deletion is allowed: the material softens and nothing is removed.
+      // Default: delete a target cell at its first failed point.
+      "enable": true,
+      // "all" = every material point must fail; an integer n deletes after n failed points.
+      "min_failed_points": 1
+    },
+    "collapse_deletion": {
+      // Stage elements whose material-point det(F) or minimum stretch violates the abort limits
+      // (limits.abort) and delete them at the accepted step; when off, such a point stops the run.
+      "enable": true,
+      // "both" | "plate" | "bullet".
+      "bodies": "both"
+    },
+    "geometric": {
+      // Whole-cell volume-threshold removal, independent of damage deletion.
+      // Plate removal needs model.damage.enable and a complete plate fracture card; bullet
+      // removal needs a deformable non-Taylor bullet.
+      "enable": true,
+      // "plate" | "bullet" | "both".
+      "bodies": "plate",
+      // Projectile-fold rule: plate-only removal with a deformable non-Taylor bullet, with DC off
+      // or covering both bodies; null removes exactly confirmed bullet folds, true requests the rule.
+      // Disabling removal where the rule applies is rejected. Outside it, false is inert.
+      "erode_folded_bullet_cells": null
+    }
+  },
+
+  "distortion": {
+    // Distortion control (DC): "off" (default) | "impulse" (velocity-level projected
+    // Gauss-Seidel) | "force" (material-point force barrier, standard/higher integration).
+    // Force and off require corner force/dc_cell off.
+    // Off does not disable hard geometry checks; removal has its own rules below erosion.
+    // Numeric string aliases: "1" means force, "0" means off; "1" is not impulse.
+    "dc_mode": "off",
+    // Bodies under DC: "both" | "plate" | "bullet". A rigid bullet is always excluded.
+    "dc_bodies": "both",
+    "corner_force": {
+      // Corner force: an impulse-mode supplement; requires dc_mode="impulse" and dc_r>0.
+      "enable": false
+    }
+  },
+
+  "regularization": {
+    "bulk_visc": {
+      // Linear and quadratic volumetric artificial viscosity.
+      "enable": true
+    },
+    // One-point integration (model.irs_order = 0) only: "off" | "viscous" | "physical" |
+    // "material". viscous = Flanagan-Belytschko viscous law (fixed literature coefficient);
+    // physical = coupled assumed-strain stiffness of the card with a plastic limit; material =
+    // the card's own law at the hexahedron's 8 Gauss points (hypo/GN only, thermal off;
+    // erosion.element_deletion.min_failed_points "all" or 1). Wedges stay viscous under physical and material.
+    "hourglass_control": "off"
+  },
+
+  "output": {
+    // Save package sources, data and notices in the run directory. Set false to skip this copy.
+    // The effective configuration and material cards are always kept.
+    "archive_sources": true,
+    // Monitor row interval in accepted steps; 1 = every step.
+    "mon_every": 50,
+    "vtk": {
+      // Write impact.vtkhdf: one file, ParaView >= 5.12 reads its time series; view eroded runs
+      // through Threshold(cell_active > 0). false = monitor only, no visualization projections.
+      "enable": true
+    },
+    "probe": {
+      // Diagnostic probes on the plate: plate_probe_disp_z = z-displacement at (x0, y0, 0); mean_probe_eqv_plast_strain = mean
+      // equivalent plastic strain over the cylinder of radius r and depth z at that point.
+      // Absolute plate coordinates: they do not follow geometry.impact. The cylinder must fit
+      // on the plate.
+      "x0": 0.0,
+      "y0": 0.0,
+      // [m] radius; > 0.
+      "r": 0.005,
+      // [m] depth into the plate from the impact face; in (0, plate thickness].
+      "z": 0.001
+    }
+  },
+
+  "execution": {
+    // Native C++ kernels for contact, constitutive and regncontrol (integration/distortion/hourglass): null = Python in serial and
+    // native under MPI; false is rejected under MPI. Build them with make native;
+    // missing modules reject the input, stale ones stop the run at setup (no Python fallback).
+    "use_cpp": null,
+    // Serial OpenMP threads; serial startup needs that many allowed CPUs. MPI: one per rank.
+    "threads": 4
+  },
+
+  "parallel": {
+    // MPI: distributed mesh, fields and contact; needs native kernels. Launch with the
+    // environment's MPI launcher on at least three ranks.
+    "use_mpi": false
+  }
+}

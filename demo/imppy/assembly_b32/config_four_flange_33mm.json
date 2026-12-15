@@ -1,0 +1,46 @@
+{
+  "_description": "Bonded assembly geometry with symmetric solid four-flange bushings: 8 mm shaft diameter, four 25 mm diameter by 2 mm flanges, two 5 mm pair gaps and a 15 mm central gap; total bushing height 33 mm.",
+  "_units": "Authored lengths are metres. Both plates are 100 x 100 x 4 mm; post centres are at +/-35 mm.",
+  "_notes": [
+    "The axial bushing sequence is 2 + 5 + 2 + 15 + 2 + 5 + 2 = 33 mm. Two solid 4 mm plates lie outside the entire bushing and bond to its outer end faces. There are no shaft holes or plates within the flange-pair gaps.",
+    "The plates occupy z=[0,4] and [37,41] mm; the bushing spans [4,37] mm. Flanges occupy [4,6], [11,13], [28,30] and [35,37] mm. The full 5 mm pair gaps [6,11] and [30,35] mm each have five 1 mm shaft layers. Total assembly height is 41 mm, and the projectile impact frame remains at the entry plate face z=0.",
+    "Shared nodes perfectly bond the complete outer flange end disks to the solid plates. Shaft gaps and remaining flange surfaces are exterior; this adds no target self-contact or frictional clamping law.",
+    "The selected plate card supplies all plate/flange/shaft material properties; no separate bushing card is selected.",
+    "The 1.15 transition-ring radius factor fits the flanges inside these plates. This pair sets no execution options, so in serial it runs Python kernels; select native kernels (execution.use_cpp=true or IMPY_USE_CPP=1) beyond small checks."
+  ],
+  "geometry": {
+    "target": "assembly",
+    "plate": {
+      "lx": 0.1,
+      "ly": 0.1,
+      "thickness": 0.004
+    },
+    "assembly": {
+      "bushing_profile": "four_flange",
+      "plate_seating": "end_faces",
+      "flange_radius": 0.0125,
+      "shaft_radius": 0.004,
+      "flange_thickness": 0.002,
+      "shaft_length": 0.015,
+      "flange_pair_gap": 0.005,
+      "centers": [
+        [0.035, 0.035],
+        [0.035, -0.035],
+        [-0.035, -0.035],
+        [-0.035, 0.035]
+      ]
+    }
+  },
+  "mesh": {
+    "plate": {
+      "nz": 4
+    },
+    "assembly": {
+      "nz_flange": 4,
+      "nz_shaft": 15,
+      "nz_pair_clearance": 5,
+      "n_shaft": 10,
+      "n_flange": 17
+    }
+  }
+}

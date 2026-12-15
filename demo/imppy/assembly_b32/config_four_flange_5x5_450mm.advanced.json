@@ -1,0 +1,7 @@
+{
+  "mesh": {
+    "refinement": {
+      "ring_radius_factor": 1.25
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "distortion": {
+    "dc_cell": false,
+    "impulse": {
+      "corner": false
+    }
+  },
+  "regularization": {
+    "strain_rate_viscosity": {
+      "enable": false
+    }
+  },
+  "output": {
+    "vtk": {
+      "asynchronous": false
+    }
+  },
+  "parallel": {
+    "lending": {
+      "contact": "off",
+      "constitutive": "off"
+    }
+  }
+}
