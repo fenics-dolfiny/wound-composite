@@ -1,7 +1,7 @@
 {
   "name": "wound-composite",
   "image": "dolfiny/dolfiny:nightly",
-  "postCreateCommand": "apt-get update && apt-get install -y gitleaks npm && npm install prettier prettier-plugin-toml && pip install --group test --group format --group check uv && pip install -e .",
+  "postCreateCommand": "sh container/install-imppy.sh gitleaks npm && npm install prettier prettier-plugin-toml && pip install --group test --group format --group check uv && make install native",
   "customizations": {
     "vscode": {
       "extensions": [

@@ -1,0 +1,2 @@
+# Keep source fingerprints and vendored-file identities stable on every OS.
+* text=auto eol=lf

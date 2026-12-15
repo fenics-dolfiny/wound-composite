@@ -22,7 +22,7 @@ jobs:
     container: dolfiny/dolfiny:nightly
     steps:
       - uses: actions/checkout@v5
-      - run: apt-get update && apt-get install -y gitleaks
+      - run: sh container/install-imppy.sh gitleaks
       - run: pip install --group check
       - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - run: make check
@@ -53,13 +53,17 @@ jobs:
           - ubuntu-24.04-arm
     env:
       PYTHON: python3
+      OMPI_ALLOW_RUN_AS_ROOT: "1"
+      OMPI_ALLOW_RUN_AS_ROOT_CONFIRM: "1"
     steps:
       - uses: actions/checkout@v6
+      - run: sh container/install-imppy.sh
       - run: pip install --group test
       - if: matrix.os == 'ubuntu-24.04'
         run: make coverage COVERAGE_REPORT="$GITHUB_STEP_SUMMARY"
       - if: matrix.os != 'ubuntu-24.04'
-        run: make test
+        run: make test test-mpi
+      - run: make check-native check-native-threads
 
   status-check:
     name: ☑️

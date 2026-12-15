@@ -1,0 +1,44 @@
+# typos configuration (https://github.com/crate-ci/typos).
+# Exceptions for IMPPY: vendored code, and names that are correct as written.
+
+[files]
+# The vendored PIQP sources and local adaptations are listed in PROVENANCE.json.
+extend-exclude = ["imppy/regncontrol/cpp/piqp/"]
+
+[default]
+# Prose that is correct in context; matched narrowly so the short words stay
+# checked everywhere else.
+extend-ignore-re = [
+  "IIT Roorkee",  # a university, in material-card citations
+  'Stat\. Comput\.',  # SIAM J. Sci. Stat. Comput.
+  '\(ONSET-TOI\)',  # tag: onset with a time of impact
+  '\\mathrm\{toi\}',  # theory: tau_toi, the time-of-impact fraction
+  '"/fo"',  # the MSVC compiler's /fo option
+]
+
+[default.extend-identifiers]
+# External APIs.
+writeable = "writeable"  # numpy flags, pybind11 arrays
+WRITEABLE = "WRITEABLE"
+msg_controllen = "msg_controllen"  # POSIX struct msghdr
+nin = "nin"  # numpy ufunc attribute
+# IMPPY's own short names.
+thr = "thr"  # threshold
+far_thr = "far_thr"
+ca_thr = "ca_thr"
+thr_f = "thr_f"
+pn = "pn"  # normal pressure
+ue = "ue"  # element displacements
+Ue = "Ue"
+_Ue = "_Ue"
+hel = "hel"  # element size
+thi = "thi"  # upper interval bound
+nd = "nd"
+Srot = "Srot"  # rotated stress
+onset_toi_cum = "onset_toi_cum"
+fre = "fre"  # forward release rows
+fre_keys = "fre_keys"
+alo = "alo"  # lower bound
+ba = "ba"
+_Iy = "_Iy"
+scap = "scap"  # stress cap
