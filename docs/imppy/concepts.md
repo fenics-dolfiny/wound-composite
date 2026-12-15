@@ -1,235 +1,214 @@
 # How IMPPY runs a case
 
-Read this page before setting up a case. It connects the input, time
-integration, stopping conditions and numerical assessments, then defines
-the manual's terms in a [glossary](#glossary).
+IMPPY reads an [input pair](#the-input-pair), builds or imports a mesh and
+advances it [one step at a time](#one-time-step). After a run, check
+[how it ended](#how-a-run-ends) and [what the solver measured](#judging-a-result).
+The [glossary](#glossary) explains the terms used throughout the manual.
 
 ## The case
 
-An impact case contains a projectile and a target.
+- The **projectile** (`bullet`) is the moving body. It deforms by default.
+  A case can also use a rigid projectile or several identical projectiles.
+- The **target** is a single `plate` or an `assembly` of two plates bonded
+  by flanged posts (bushings).
 
-- The **projectile** is the moving body. Input and output names spell it
-  `bullet`. It is deformable unless you make it rigid, and one case can launch
-  several identical projectiles.
-- The **target** is the struck structure: a single `plate`, or an `assembly`
-  of two plates bonded by flanged posts (bushings).
+Generated targets have their impact face at z = 0. By default the projectile
+moves from below that face toward +z and the four plate edges are fixed.
+Other orientations are supported.
 
-Generated targets have their impact face at z = 0. In the default normal
-shot, the projectile starts below it and travels toward +z. Other projectile
-orientations are supported. The default plate support fixes its four edges.
-
-Gmsh builds the mesh from the geometry settings, or reads a mesh you supply.
-Cells are hexahedra (HEX8), wedges (WEDGE6) and tetrahedra (TET4) with linear
-displacement. Each body takes one **material card** from `materials.json`: its
-elastic constants, a Johnson–Cook strength law and, when the card provides
-them, a damage law and thermal data.
+Gmsh generates the mesh or reads a [supplied mesh](configuration_reference.md#supply-a-mesh).
+The solver supports first-order hexahedra (HEX8), wedges (WEDGE6) and
+tetrahedra (TET4). Each body uses one [material card](configuration_reference.md#materials)
+from `materials.json` for elasticity, Johnson–Cook strength and, where
+available, damage and thermal data.
 
 ## The input pair
 
-A case is described by two JSON files, a _standard_ file for the settings most
-cases change and an _advanced_ file for numerical and execution settings.
-Together they form one configuration: a field goes in either file, never both.
-A field you omit keeps its default.
+Both JSON files are required. The standard file holds common case settings
+and the advanced file holds numerical and execution settings. A field can
+appear in either file, but only once. Omitted fields take their defaults or
+preset values.
 
-Before meshing, IMPPY resolves defaults, presets and overrides, then rejects
-unknown keys, invalid values and unsupported combinations. Inspect the
-resolved configuration before running.
-
-The [configuration reference](configuration_reference.md) explains how to
-write the pair; the [configuration index](configuration_index.md) lists every
-field.
-
-## One time step
-
-IMPPY uses explicit central differences and lumped nodal inertia. The
-displacement update needs no global stiffness solve; optional constraint
-corrections do involve solves. Each increment is a trial until its checks pass:
-
-1. **Select the step size.** Current material, contact and control operators
-   supply bounds, using the configured safety factors. Fresh contact
-   evaluation can reduce the proposed step further.
-2. **Evaluate the forces.** Material stress gives the internal force. Contact
-   adds penalty forces where surface nodes of one body penetrate the faces of
-   the other. Viscosity, hourglass control and distortion control add their
-   numerical forces.
-3. **Move the mesh.** Nodal velocities advance, optional constraint
-   projections correct them, and the displacements follow.
-4. **Check the trial state.** Apply finite-state and geometry checks,
-   including the configured removal rules and whole-cell retention exceptions.
-5. **Update the material.** At each material point the solver computes the
-   plastic flow, the damage and, when enabled, the temperature.
-6. **Commit and accept.** Commit the material and removal updates, then
-   advance the accepted clock. Sample output at the configured cadence.
-
-Ordinary histories and visualization frames describe **accepted states**,
-with the time levels explained in the output guide. Diagnostic records can
-also describe rejected trials; file writes are not rolled back.
-
-If a check fails, the step is **rejected**. The command-line driver does not
-retry with a smaller step: it stops, records the last accepted time and
-reports why. The [theory](theory.md#the-explicit-increment) gives the scheme
-and its step bounds.
-
-## Keeping cells valid
-
-Impact can fold or invert cells. Configured removal rules can remove them;
-otherwise failed geometry checks stop the run, subject to the documented
-retention exceptions. Three groups of settings govern this treatment:
-
-| Family                 | What it does                                                                                                 | Settings                  |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------- |
-| **Removal**            | Deletes cells: those whose material has failed, and those a numerical rule finds collapsed or too distorted. | `erosion`, `model.damage` |
-| **Distortion control** | Keeps cells and resists their distortion, by correcting velocities or by adding barrier forces.              | `distortion`              |
-| **Stabilization**      | Damps shocks and suppresses the spurious modes of one-point integration.                                     | `regularization`          |
-
-Removal by material damage follows the card's fracture law. The other removal
-rules are _numerical_: they can delete material that has not failed, which
-changes the energy, the momentum and the contact surfaces of the model. IMPPY
-counts every removal by rule so that you can see how much of the response it
-shaped. [Choosing a model path](configuration_reference.md#choosing-a-model-path)
-compares the options.
-
-## How a run ends
-
-A run ends in one of three ways:
-
-- It **reaches the end time**. `COMPLETED` means no stability reason was
-  raised; otherwise it is `COMPLETED_CHECKS_NOT_PASSED`. Read each assessment's
-  coverage before drawing conclusions.
-- A step is **rejected**, or a handled setup/output failure occurs. The status is one of
-  `ABORTED_ERROR`, `ABORTED_OUTPUT` and `ABORTED_CLEANUP`.
-- A **coordinated interruption** is recorded as `ABORTED_INTERRUPTED`, for
-  example after the driver's wall limit or SIGTERM during stepping.
-
-Early rejections and abrupt process loss can leave no status or an older
-record. Always read it together with the process exit code and console log.
-
-A stopped run cannot be restarted: the output files are observations, not
-checkpoints. [When a run stops](output.md#when-a-run-stops) lists the
-conditions and what to do about each.
-
-## Judging a result
-
-Reaching the end time is the beginning of the assessment, not the end of it.
-`run_status.json` separates these findings, and only the first changes
-the completion label:
-
-| Finding              | Meaning                                                                                                                       | Record                    |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| **Stability reason** | A numerical check failed, or lacked the data to pass: energy drift, momentum balance, a stability bound, contact penetration. | `stability_reasons`       |
-| **Reporting flag**   | An advisory event or threshold crossing.                                                                                      | `reporting_flags`         |
-| **Model validity**   | An observation crossed a configured deformation or material-strain limit; coverage states which criteria were available.      | `model_validity`          |
-| **Model scope**      | What the selected model includes and omits, stated from the configuration.                                                    | `model_scope`             |
-| **Check coverage**   | A mathematical limitation of a configured estimate.                                                                           | `consistency_limitations` |
-
-Completion does not establish physical accuracy. Material calibration,
-experimental validation, and sensitivity to mesh, step size, contact penalty
-and stabilization belong to the case author. IMPPY reports its numerical
-checks and their coverage.
-[Reading a result](output.md#reading-a-result) shows where to look.
+[Check the resolved configuration](configuration_reference.md#prepare-an-input)
+before you [run a case](running.md#run-a-case). IMPPY applies overrides and
+rejects unknown fields, invalid values and unsupported combinations before
+meshing. The [configuration index](configuration_index.md) lists the fields
+and compatible options.
 
 ## How the work is executed
 
-These execution choices preserve the selected mechanical formulation;
-floating-point summation can differ.
+Small serial checks can use Python. Native C++ kernels handle contact,
+material updates and time integration, with OpenMP threads in serial
+(`execution.threads`). [MPI execution](running.md#mpi-execution) requires
+native kernels and at least three ranks. Each worker starts with one
+computational thread. [Reply teams and core lending](#execution) can use
+additional CPU capacity. These choices preserve the formulation, though
+floating-point sums can vary.
 
-- **Kernels.** The heavy loops exist as Python reference code and as native
-  C++ modules for contact, material update and time integration. Python is
-  enough for small checks; use the native kernels for anything larger.
-- **Serial or MPI.** Native serial kernels can use OpenMP threads
-  (`execution.threads`). MPI needs native kernels and at least three ranks:
-  rank zero coordinates and owns no cells. Each worker has a base budget of
-  one computational thread; contact reply teams can use more when CPU
-  capacity permits.
-- **Core lending.** Under MPI, ranks that are waiting can lend their CPU to a
-  rank that is busy with contact or material work.
+## One time step
 
-The [installation guide](../installation.md) covers the launch commands.
+[Explicit central differences](theory.md#the-explicit-increment) use lumped
+nodal inertia. The displacement update needs no global stiffness solve.
+Optional constraint corrections have their own solves.
+
+1. **Propose a step** from the material, contact and control bounds and their
+   safety factors.
+2. **Assemble forces** from material stress, nodal penalty contact and
+   enabled numerical controls. The new contact evaluation can shorten the step.
+3. **Move the mesh.** Advance nodal velocities, apply any constraint
+   projections, then update displacements.
+4. **Check the trial state** for nonfinite values, invalid cells and local
+   collapse. Apply the [removal and retention rules](#keeping-cells-valid).
+5. **Update the material** at each integration point, including plastic flow,
+   damage and any thermal response.
+6. **Accept the step** once material and removal updates are committed and
+   the final element-average and step checks pass. Advance the clock and
+   sample output at the configured intervals.
+
+Histories and visualization frames sample **accepted states** at
+[several time levels](output.md#observation-times-and-meanings). Diagnostic
+files can retain records of a rejected trial.
+
+## Keeping cells valid
+
+A cell can fold between material points even when its average volume looks
+acceptable. IMPPY [checks all three scales](theory.md#element-geometry-measures).
+A failed geometry check stops the run unless a removal rule or a documented
+[retention exception](theory.md#cell-removal) applies.
+
+| Settings                  | Effect                                                                 |
+| ------------------------- | ---------------------------------------------------------------------- |
+| `erosion`, `model.damage` | Remove cells after material failure, collapse or excessive distortion. |
+| `distortion`              | Resist distortion by correcting velocities or adding forces.           |
+| `regularization`          | Damp shocks and suppress spurious modes of one-point integration.      |
+
+Damage follows the card's fracture law. Numerical removal can delete
+unfailed material, changing energy, momentum and contact surfaces. Compare
+the [model options](configuration_reference.md#choosing-a-model-path) and
+check removals by rule in `run_status.json`.
+
+## How a run ends
+
+Read `run_status.json` alongside the exit code and console log. Early
+failures or abrupt process loss can leave the record missing or stale.
+
+- **End time reached.** With no stability reasons the status is `COMPLETED`.
+  Any reason changes it to `COMPLETED_CHECKS_NOT_PASSED`.
+- **Failure.** The command-line driver stops on a rejected trial without
+  retrying. It reports the last accepted time and the error when possible.
+  Setup, stepping, output or cleanup failures can yield `ABORTED_ERROR`,
+  `ABORTED_OUTPUT` or `ABORTED_CLEANUP`.
+- **Coordinated interruption.** A wall limit or SIGTERM during stepping can
+  produce `ABORTED_INTERRUPTED`.
+
+Output files cannot restart a run. See [When a run stops](output.md#when-a-run-stops)
+for recovery steps.
+
+## Judging a result
+
+Start with `stability_reasons` for failed or incomplete checks on energy,
+momentum, step bounds and contact. **Only this list changes the completion
+label.** Even for `COMPLETED`, review the other [assessments](output.md#assessment-codes).
+
+| Record                    | What to check                                                                       |
+| ------------------------- | ----------------------------------------------------------------------------------- |
+| `reporting_flags`         | Which advisory events or threshold crossings occurred?                              |
+| `model_validity`          | Which deformation and material-strain limits were available and which were crossed? |
+| `model_scope`             | Which physical effects does this configuration include or omit?                     |
+| `consistency_limitations` | Which estimates lack a mathematical guarantee?                                      |
+
+[Read the result](output.md#reading-a-result) in light of the
+[model boundaries](theory.md#model-boundaries). Physical accuracy also
+depends on material calibration, experimental validation and sensitivity to
+the discretization and numerical controls.
 
 ## Glossary
 
-Terms are grouped by topic. Names in `code font` are spelled as they appear in
-inputs and outputs.
+[Mesh](#bodies-and-mesh) · [Time stepping](#time-stepping) ·
+[Checks](#checks) · [Material](#material) · [Contact](#contact) ·
+[Removal and distortion](#removal-and-distortion-control) ·
+[Energy](#energy-accounting) · [Execution](#execution)
 
 ### Bodies and mesh
 
-| Term                 | Meaning                                                                                                                                                                                                               |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Projectile, `bullet` | The moving impact body. `bullet` is its spelling in parameters and outputs.                                                                                                                                           |
-| Target, `plate`      | The struck structure. In `model_scope` codes, `PLATE` names the target material and `CORE` or `BULLET` the projectile material.                                                                                       |
-| Material point, GP   | A Gauss point: the point inside a cell where the material law is evaluated.                                                                                                                                           |
-| IRS                  | Integration-rule selection, `model.irs_order`: how many material points a cell has. A higher point count does not make the element higher order.                                                                      |
-| Orphan node          | A node whose surviving (physical) mass is zero after its cells were removed. `erosion.orphan_node_treatment` sets what happens to it.                                                                                 |
-| `h_contact`          | The contact length: the shortest vertex distance on any plate-bottom face, floored at the shortest vertex distance of any cell. It scales depths, retention and reference quantities; it is not a penalty you select. |
-| `c_wave`             | The larger of the two bodies' reference P-wave speeds, with the projectile at its scaled density. Formulas for one body (contact, corner force) use that body's own speed.                                            |
+| Term                 | Meaning                                                                                                                                                             |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Projectile, `bullet` | Moving body. In `model_scope`, `CORE` or `BULLET` identifies its material.                                                                                          |
+| Target, `plate`      | Struck structure. In `model_scope`, `PLATE` identifies its material.                                                                                                |
+| Material point, GP   | Gauss point where the solver evaluates the material law.                                                                                                            |
+| IRS                  | [Integration-rule selection](theory.md#integration-over-the-cell). `model.irs_order` controls material sampling without changing displacement interpolation.        |
+| Orphan node          | Node with no surviving physical mass after cell removal. `erosion.orphan_node_treatment` controls its inertia.                                                      |
+| `h_contact`          | Shortest vertex distance on a plate-bottom face, floored at the shortest vertex distance in any cell. It scales contact depths, retention and reference quantities. |
+| `c_wave`             | Larger reference P-wave speed of the two bodies, including projectile density scaling. Contact and corner-force formulas for one body use its own speed.            |
 
 ### Time stepping
 
-| Term                     | Meaning                                                                                                                                                                                                                     |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Accepted state           | The committed state after a successful increment. Ordinary histories and visualization sample it; diagnostic records can include trials.                                                                                    |
-| Accepted prefix          | The accepted steps before a stop. A rejected trial can make the live state unusable; the accepted clock and the retained histories still identify this prefix.                                                              |
-| Staggered                | The time levels of central difference: displacements at step ends, velocities at half steps. Energies combine both.                                                                                                         |
-| Input and state checks   | Software checks of an input pair, MPI launch, mesh or trial step before use ([run status](output.md#run-status)).                                                                                                           |
-| Restoring library call   | An `ExplicitSolver` advance with the library default `failure_handling="restore"`: a rejected step restores the accepted state in memory. The command-line driver uses `"invalidate"` instead and stops at a rejected step. |
-| `initial_kinetic_energy` | The kinetic energy at the start of the run, the reference for several assessment thresholds.                                                                                                                                |
+| Term                     | Meaning                                                                                                                                                                                      |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Accepted state           | Committed state after a successful increment.                                                                                                                                                |
+| Accepted prefix          | All accepted steps before a stop. The clock and histories identify them even if a rejected trial invalidates the live state.                                                                 |
+| Staggered                | Displacements at step ends and velocities at half steps. Energy accounts combine both.                                                                                                       |
+| Input and state checks   | Checks on the input pair, MPI launch, mesh or trial step before use ([run status](output.md#run-status)).                                                                                    |
+| Restoring library call   | With the default `failure_handling="restore"`, `ExplicitSolver.advance` restores the accepted state in memory after a rejected trial. The command-line driver uses `"invalidate"` and stops. |
+| `initial_kinetic_energy` | Starting kinetic energy used to scale several assessment thresholds.                                                                                                                         |
 
 ### Checks
 
-| Term             | Meaning                                                                                                                                                                                                                                                           |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Whole-cell check | Bounds the deformation-gradient determinant throughout retained cells against `limits.abort.cell_jacobian_min`, subject to removal/retention rules. It does not test the intervening trajectory, overlap between cells or self-contact.                           |
-| Guaranteed bound | A bound, including a reserve for rounding, that proves a property throughout a cell or face. An undecided result is not a pass. A valid cell or face does not by itself guarantee every [contact projection](theory.md#search-and-exposed-boundary-continuation). |
-| Collective check | Under MPI, a reduction that tells every rank whether any rank failed, so that all ranks accept or reject together.                                                                                                                                                |
+| Term             | Meaning                                                                                                                                                                                                                           |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Whole-cell check | Bounds the deformation-gradient determinant throughout each retained cell against `limits.abort.cell_jacobian_min`, subject to retention exceptions. It covers the endpoint only and excludes intercell overlap and self-contact. |
+| Guaranteed bound | Proof over an entire cell or face, with a rounding allowance. An undecided check cannot pass. Valid geometry alone cannot guarantee every [contact projection](theory.md#search-and-exposed-boundary-continuation).               |
+| Collective check | MPI reduction that shares any failure so all ranks accept or reject together.                                                                                                                                                     |
 
 ### Material
 
-| Term            | Meaning                                                                                                                                                                                                                                               |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GN              | The Green–Naghdi stress rate.                                                                                                                                                                                                                         |
-| PEEQ, EQP       | Accumulated equivalent plastic strain.                                                                                                                                                                                                                |
-| Damage model    | A body's damage path: Johnson–Cook initiation plus the fracture-energy record on its card. It is active when `model.damage.*` enables that body.                                                                                                      |
-| Thermal Level 1 | `model.thermal.enable`: adiabatic heating, with the Johnson–Cook strength and damage laws reading a temperature frozen over each step.                                                                                                                |
-| Thermal Level 2 | `model.thermal.dilatation`: Level 1 plus thermal expansion, with reversible exchange between temperature and volume (the `thermal_exchange` term).                                                                                                    |
-| Fused update    | The single native call that updates an athermal `hypo` material point. Native kernels use it unless material hourglass, a rigid or Taylor projectile, or one of the diagnostics `pd_probe`, `store_strain_tensors` and `kink_diagnostic` is selected. |
-| Taylor          | The Taylor-bar cross-check, `benchmark.case="taylor"`: a flat-nosed deformable projectile against the elastic `TAYLOR_PLATE` anvil ([Taylor cross-check](configuration_reference.md#taylor-cross-check)).                                             |
+| Term            | Meaning                                                                                                                                                                                            |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GN              | [Green–Naghdi stress rate](theory.md#objective-trial-stress).                                                                                                                                      |
+| PEEQ, EQP       | Accumulated equivalent plastic strain.                                                                                                                                                             |
+| Damage model    | Johnson–Cook initiation followed by fracture-energy degradation. `model.damage.*` enables it per body.                                                                                             |
+| Thermal Level 1 | `model.thermal.enable` adds adiabatic heating. Strength and damage use a temperature frozen over the step.                                                                                         |
+| Thermal Level 2 | `model.thermal.dilatation` adds thermal expansion to Level 1, with reversible exchange between temperature and volume (`thermal_exchange`).                                                        |
+| Fused update    | Single native call for an athermal `hypo` update. Material hourglass control, rigid or Taylor cases and the diagnostics `pd_probe`, `store_strain_tensors` and `kink_diagnostic` each preclude it. |
+| Taylor          | [Taylor-bar cross-check](configuration_reference.md#taylor-cross-check) with `benchmark.case="taylor"`. A flat-ended deformable bar strikes the elastic `TAYLOR_PLATE` anvil.                      |
 
 ### Contact
 
-| Term                | Meaning                                                                                                                                                                                                   |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Slave, master       | In nodal contact, the constrained nodes (slave) and the opposing surface faces (master). [`contact.role`](configuration_reference.md#contact) selects which body supplies each.                           |
-| `layer_thickness`   | Thickness of the constrained node's surface layer, used in the contact damping time constant. The layer belongs to the projectile under the default `bullet_slave` and to the target under `plate_slave`. |
-| `max_penetration`   | The largest penetration among active contact pairs ([monitor columns](output.md#numeric-file-columns)).                                                                                                   |
-| KIN                 | The velocity-level contact constraint solve of a rigid projectile.                                                                                                                                        |
-| Handover depth      | The gap scale at which contact passes to the rigid velocity-level constraint solve. It is not a measure of penetration accuracy.                                                                          |
-| Contact diagnostics | The output that `debug.contact_diagnostics` adds ([`debug`](configuration_reference.md#debug)).                                                                                                           |
+| Term                | Meaning                                                                                                                                                                                               |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Slave, master       | Constrained nodes and opposing faces, respectively. [`contact.role`](configuration_reference.md#contact) assigns the two sides.                                                                       |
+| `layer_thickness`   | Surface layer thickness on the constrained side used in [approach damping](theory.md#approach-damping). The default `bullet_slave` uses the projectile layer and `plate_slave` uses the target layer. |
+| `max_penetration`   | Largest penetration among active contact pairs ([monitor columns](output.md#numeric-file-columns)).                                                                                                   |
+| KIN                 | Velocity-level contact constraint solve for a rigid projectile.                                                                                                                                       |
+| Handover depth      | Gap scale for switching to KIN. It gives no penetration accuracy guarantee.                                                                                                                           |
+| Contact diagnostics | Extra output from [`debug.contact_diagnostics`](configuration_reference.md#debug).                                                                                                                    |
 
 ### Removal and distortion control
 
-| Term                 | Meaning                                                                                                                                                              |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Projectile-fold rule | Automatic removal of projectile cells whose fold is confirmed exactly, under plate-only geometric removal ([rule](configuration_reference.md#projectile-fold-rule)). |
-| DC                   | Distortion control.                                                                                                                                                  |
-| Corner force         | A distortion force that resists a cell corner approaching the plane through its three neighbouring vertices.                                                         |
-| PGS, SOR, KKT        | Projected Gauss–Seidel; successive over-relaxation; the Karush–Kuhn–Tucker conditions of feasibility and complementarity.                                            |
-| Colour               | Under MPI, a group of cells that share no vertex. An impulse sweep updates the constraint rows of one colour at a time.                                              |
+| Term                 | Meaning                                                                                                                                                   |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Projectile-fold rule | [Automatic removal](configuration_reference.md#projectile-fold-rule) of projectile cells with exactly confirmed folds under plate-only geometric erosion. |
+| DC                   | [Distortion control](theory.md#distortion-control).                                                                                                       |
+| Corner force         | Force resisting a corner's approach to the plane through its three neighbouring vertices.                                                                 |
+| PGS, SOR             | Projected Gauss–Seidel and successive over-relaxation.                                                                                                    |
+| KKT                  | Karush–Kuhn–Tucker conditions, including feasibility, stationarity and complementarity.                                                                   |
+| Colour               | MPI group of cells sharing no vertices. Impulse sweeps update one colour's constraint rows at a time.                                                     |
 
 ### Energy accounting
 
-| Term                                    | Meaning                                                                                                                                                             |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Energy transfers                        | The run's cumulative dissipation, numerical work, removed energy and thermal exchange, written to `history.jsonl` ([energy transfers](output.md#energy-transfers)). |
-| Recorded work                           | Work added to a cumulative term for an accepted step. A term that needs the force at both ends of the step is recorded one step later, or at finalization.          |
-| `accounted_energy_with_contact_storage` | The sampled accounted energy including contact spring storage ([monitor columns](output.md#numeric-file-columns)).                                                  |
-| `numerical_work`                        | The total artificial work. `strain_rate_viscosity_work_share` is its strain-rate-viscosity share ([work terms](output.md#numeric-file-columns)).                    |
-| `material_hg_work_corr`                 | Under material hourglass control, the difference between the work of the returned force and the work at the material points.                                        |
+| Term                                    | Meaning                                                                                                                                         |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Energy transfers                        | Cumulative dissipation, numerical work, removed energy and thermal exchange in [`history.jsonl`](output.md#energy-transfers).                   |
+| Recorded work                           | Work booked for an accepted step. Terms requiring both endpoint forces close one step later or at finalization.                                 |
+| `accounted_energy_with_contact_storage` | Sampled accounted energy including contact spring storage ([monitor columns](output.md#numeric-file-columns)).                                  |
+| `numerical_work`                        | Total artificial work. `strain_rate_viscosity_work_share` gives the strain-rate-viscosity share ([work terms](output.md#numeric-file-columns)). |
+| `material_hg_work_corr`                 | Difference between returned-force work and material-point work under material hourglass control.                                                |
 
 ### Execution
 
-| Term                | Meaning                                                                                                                                                                         |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Coordinator, worker | Under MPI, rank zero coordinates and owns no cells; the other N−1 ranks are workers and own the mesh cells.                                                                     |
-| Reply team          | The OpenMP threads that answer one rank's native nodal contact queries. `parallel.contact.reply_threads` sets its size.                                                         |
-| Core lending        | Under MPI, ranks waiting in a lending window run another rank's reply team, or its fused update, on their own logical CPUs ([`parallel`](configuration_reference.md#parallel)). |
-| GC                  | Python garbage collection.                                                                                                                                                      |
+| Term                | Meaning                                                                                                                                                                     |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Coordinator, worker | MPI rank zero coordinates and owns no cells. The other ranks are workers and own the cells.                                                                                 |
+| Reply team          | OpenMP threads answering one rank's native nodal contact queries. `parallel.contact.reply_threads` sets the team size.                                                      |
+| Core lending        | During a [lending window](configuration_reference.md#reply-teams-and-core-lending), waiting MPI ranks let another rank's reply team or fused update use their logical CPUs. |
+| GC                  | Python garbage collection.                                                                                                                                                  |

@@ -328,7 +328,7 @@ def _parse_arguments(
         "    --output path/to/new-result-directory\n\n"
         "Start a case from demo/imppy/config.template.json and "
         "demo/imppy/config.advanced.template.json.\n"
-        "Guides: docs/installation.md (serial and MPI runs),\n"
+        "Guides: docs/imppy/running.md (serial and MPI runs),\n"
         "docs/imppy/configuration_reference.md (options and model paths),\n"
         "docs/imppy/output.md (run files, status and exit codes).",
     )

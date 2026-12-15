@@ -1,71 +1,59 @@
 # Theory and formulations
 
-IMPPY advances large-deformation solids with explicit finite elements and
-lumped nodal inertia. This page states the equations it solves: it connects
-the material laws, the contact law and the numerical controls to the discrete
-momentum balance they act on.
+IMPPY uses explicit finite elements and lumped nodal inertia for
+large-deformation solids. Follow [one time step](concepts.md#one-time-step)
+for the sequence of operations, or use the table to find a formulation.
 
-For a first picture of how these pieces work together in a run, read
-[How IMPPY runs a case](concepts.md). The
-[configuration reference](configuration_reference.md) defines the controls
-named here, and the [output guide](output.md) defines the recorded quantities
-and checks.
+| Question                                | Sections                                                                                                                                                                      |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| How do stresses become nodal forces?    | [Notation](#conventions-and-measures), [momentum balance](#kinematics-and-momentum-balance), [cell integration](#integration-over-the-cell)                                   |
+| What changes at a material point?       | [Constitutive update](#constitutive-update), [thermal evolution](#thermal-evolution), [damage and removal](#damage-and-material-removal)                                      |
+| Which other forces and constraints act? | [Contact](#nodal-penalty-contact), [stabilization](#numerical-stabilization), [distortion control](#distortion-control)                                                       |
+| What do the numerical checks establish? | [Time integration](#the-explicit-increment), [step bounds](#frozen-system-step-bounds), [work accounting](#work-and-model-diagnostics), [model boundaries](#model-boundaries) |
 
-The page goes from the model to the algorithm:
-
-1. [Kinematics](#kinematics-and-momentum-balance) and [cell integration](#integration-over-the-cell).
-2. [Constitutive response](#constitutive-update), [thermal evolution](#thermal-evolution) and [damage/removal](#damage-and-material-removal).
-3. [Contact](#nodal-penalty-contact), [stabilization](#numerical-stabilization) and [distortion control](#distortion-control).
-4. [Time advancement](#the-explicit-increment), [work accounting](#work-and-model-diagnostics) and [model boundaries](#model-boundaries).
-
-Most sections end with links to the source files that implement them.
+The [configuration reference](configuration_reference.md) defines the inputs.
+The [output guide](output.md) explains the recorded quantities and checks.
 
 ## Conventions and measures
 
-**Units and notation.** Inputs use SI units, and $`\log`$ is the natural
-logarithm. A Gauss point (GP) is a material integration point. Symbols
-defined within a section apply to that section.
+**Notation.** Inputs use SI units. $`\log`$ denotes the natural logarithm.
+GP means Gauss point (material integration point). Symbol definitions are
+local to each section.
 
 **Tensors.** Six-component symmetric tensors use the order
-`(xx, yy, zz, xy, yz, xz)` with **tensorial shear**: double contractions
+`(xx, yy, zz, xy, yz, xz)` with **tensorial shear**. Double contractions
 weight each shear product twice. For full tensors,
 $`A:B=\mathrm{tr}(A^TB)`$ and $`\lVert A\rVert_F^2=A:A`$.
 For a tensor $`A`$, $`\mathrm{sym}(A)=(A+A^T)/2`$,
 $`\mathrm{skw}(A)=(A-A^T)/2`$, and
 $`\mathrm{dev}(A)=A-\mathrm{tr}(A)I/3`$, where $`I`$ is the identity.
 
-**Signs.** Mean stress is positive in tension; the compression-positive
-pressure is its negative. Contact normal-force magnitudes are positive in
-compression.
+**Signs.** Mean stress is positive in tension. Its negative, pressure, is
+positive in compression, as are contact normal-force magnitudes.
 
 | Symbol                                                              | Meaning                                                                                                                                                                  |
 | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| $`F`$, $`J=\det F`$                                                 | Deformation gradient and local volume ratio; both dimensionless.                                                                                                         |
-| $`w_q^0`$, $`V_e^0`$                                                | Reference quadrature volume and cell volume [m³]; neither includes density or activity.                                                                                  |
+| $`F`$, $`J=\det F`$                                                 | Dimensionless deformation gradient and local volume ratio.                                                                                                               |
+| $`w_q^0`$, $`V_e^0`$                                                | Reference quadrature and cell volumes [m³], excluding density and activity.                                                                                              |
 | $`p`$, $`s`$                                                        | Constitutive mean and deviatoric Cauchy stress [Pa], before damage degradation.                                                                                          |
 | $`T`$, $`T_{\mathrm{room}}`$, $`T_{\mathrm{melt}}`$                 | Absolute, reference and melting temperatures [K].                                                                                                                        |
-| $`q`$                                                               | Quadrature sums: point index; plasticity: von Mises equivalent stress.                                                                                                   |
-| $`h_n`$ / $`h_e`$ / $`h_{\mathrm{ref}}`$                            | Time-integration interval / element length / reference length.                                                                                                           |
+| $`q`$                                                               | Point index in quadrature sums or von Mises equivalent stress in plasticity.                                                                                             |
+| $`h_n`$, $`h_e`$, $`h_{\mathrm{ref}}`$                              | Time interval, element length and reference length.                                                                                                                      |
 | $`\rho_0`$, $`c`$                                                   | Reference density [kg/m³] and material dilatational (P-wave) speed [m/s].                                                                                                |
 | $`\mu`$, $`\lambda`$, $`K`$                                         | Shear modulus, Lamé constant and bulk modulus [Pa], derived from the card's Young's modulus and Poisson ratio. The discrete stiffness operator is written $`\mathsf K`$. |
 | $`\varepsilon_{\mathrm{cap}}`$, $`\dot\varepsilon_0`$, $`\alpha_T`$ | The material card's hardening cap, reference plastic-strain rate and thermal expansion coefficient.                                                                      |
 | $`\theta_{\max}`$                                                   | `model.thermal.theta_max`, the normalized (homologous) temperature cap.                                                                                                  |
-| $`\delta`$ / $`g_0`$                                                | Contact penetration / onset offset.                                                                                                                                      |
-| $`K_n`$ / $`\beta`$                                                 | Contact normal penalty stiffness, defined in [Nodal penalty contact](#nodal-penalty-contact) / its multiplier `contact.kn_beta`.                                         |
-| $`K_t`$                                                             | Tangential contact stiffness: `contact.friction.penalty_factor` times $`K_n`$.                                                                                           |
+| $`\delta`$, $`g_0`$                                                 | Contact penetration and onset offset.                                                                                                                                    |
+| $`K_n`$, $`\beta`$                                                  | [Normal penalty stiffness](#reference-stiffness) and its multiplier `contact.kn_beta`.                                                                                   |
+| $`K_t`$                                                             | Tangential stiffness equal to `contact.friction.penalty_factor` times $`K_n`$.                                                                                           |
 | $`P_t=I-n\otimes n`$                                                | Projection onto the tangent plane.                                                                                                                                       |
 
 ## Kinematics and momentum balance
 
-Internal forces are assembled on the reference configuration.
-
-**Kinematics.** With reference coordinates $`X`$ and displacement $`u`$, the
-current coordinates are $`x=X+u`$, the deformation gradient is
-$`F=I+\nabla_X u`$, and $`J=\det F`$. With Cauchy stress $`\sigma`$, the
-first Piola stress for a regular deformation is
-$`P=J\sigma F^{-T}=\sigma \mathrm{cof}(F)`$. The velocity is $`v=\dot u`$ and
-the acceleration is $`a=\dot v`$; the spatial strain rate and spin are
-$`D=\mathrm{sym}(\nabla_xv)`$ and $`W=\mathrm{skw}(\nabla_xv)`$.
+**Kinematics.** Reference coordinates $`X`$ and displacement $`u`$ give
+$`x=X+u`$, $`F=I+\nabla_X u`$ and $`J=\det F`$. Velocity $`v=\dot u`$
+determines acceleration $`a=\dot v`$, spatial strain rate
+$`D=\mathrm{sym}(\nabla_xv)`$ and spin $`W=\mathrm{skw}(\nabla_xv)`$.
 
 **Quadrature.** For shape functions $`N_a`$ and dimensionless reference-cell
 coordinates $`\xi`$, let $`A_0=\partial X/\partial\xi`$. Mapped quadrature
@@ -73,33 +61,33 @@ uses $`\nabla_X N_a=A_0^{-T}\nabla_\xi N_a`$ and
 $`w_q^0=\widehat w_q\det A_0(\xi_q)`$, where $`\widehat w_q`$ is a
 dimensionless reference-cell weight.
 
-**Internal force.** With the mechanical stress taken after damage
-degradation, a cell with activity $`\alpha_e\in[0,1]`$ contributes
+**Internal force.** For a regular deformation, the first Piola stress
+$`P=J\sigma F^{-T}=\sigma \mathrm{cof}(F)`$ uses the Cauchy stress $`\sigma`$
+after damage degradation. On the reference configuration, a cell with
+activity $`\alpha_e\in[0,1]`$ contributes
 
 ```math
  f_{\mathrm{int},a}^{(e)}
  =\alpha_e\sum_q w_{eq}^0 P_{eq}\nabla_X N_a(X_{eq}).
 ```
 
-**Momentum balance.** $`M_L`$ is the diagonal nodal inertia. On the free
-coordinates, $`M_L a=f_{\mathrm{rhs}}`$: the assembled right-hand side
-includes contact, the numerical controls and the negative internal force. A
-control that is assembled as a stress is already part of that internal force.
-The initial physical lumped mass is $`m_a=\int_{\Omega_0}\rho_0 N_a\,dV_0`$;
-removal and the numerical inertia treatments have separate accepted-state
-accounts.
+**Momentum balance.** On free coordinates, $`M_L a=f_{\mathrm{rhs}}`$
+with diagonal nodal inertia $`M_L`$. The right-hand side adds contact and
+numerical forces and subtracts the internal force, which already includes
+controls assembled as stresses. Initial physical lumped mass is
+$`m_a=\int_{\Omega_0}\rho_0 N_a\,dV_0`$. IMPPY tracks removal and numerical
+inertia adjustments separately at accepted states.
 
-Implementation: [array operators](../../imppy/fem/operators.py) ·
+**Source** · [Array operators](../../imppy/fem/operators.py) ·
 [Mass assembly](../../imppy/fem/mass.py) ·
 [Force assembly](../../imppy/fem/forces.py)
 
 ## Integration over the cell
 
-`model.irs_order` selects the material quadrature, not the displacement
-interpolation. The interpolation is linear on TET4, trilinear on HEX8, and
-linear-triangular times linear-axial on WEDGE6. Mass has a separate rule; the
-consistent-matrix option row-sums that matrix to a diagonal inertia rather
-than solving a coupled mass system.
+`model.irs_order` selects material quadrature. Displacement interpolation
+stays linear on TET4, trilinear on HEX8 and linear in both the triangular
+base and the axial direction on WEDGE6. Mass uses its own rule. Even the
+consistent-matrix option sums rows to obtain diagonal inertia.
 
 | Volume cell | One-point (`model.irs_order=0`) | Standard (`1`) | Higher quadrature (`2`) | Mass points |
 | ----------- | ------------------------------: | -------------: | ----------------------: | ----------: |
@@ -107,9 +95,9 @@ than solving a coupled mass system.
 | WEDGE6      |                               1 |              6 |                      18 |           6 |
 | TET4        |                               1 |              1 |                       1 |           4 |
 
-**One-point integration** uses `uniform_gradient=True` in
-[`build_geometry`](../../imppy/fem/operators.py): the material point receives the
-integrated reference volume and the volume-averaged reference gradients,
+**One-point integration.** With `uniform_gradient=True`,
+[`build_geometry`](../../imppy/fem/operators.py) assigns the material point
+the integrated reference volume and volume-averaged reference gradients,
 
 ```math
  V_e^0=\sum_m w_m^{\mathrm{mass}},\qquad
@@ -121,34 +109,29 @@ Here $`m`$ indexes the mass-rule samples and $`w_m^{\mathrm{mass}}`$ is a
 mapped volume weight. On a warped cell, this gradient can differ from the
 centroid gradient.
 
-**Tetrahedra.** For affine TET4, $`F`$ is constant, so one material point
-suffices for uniform material data and initial state. This does not cure
-plastic locking; see [model boundaries](#model-boundaries).
+**Tetrahedra.** Affine TET4 has constant $`F`$. One point suffices for
+uniform material data and initial state, but [plastic locking](#model-boundaries)
+remains possible.
 
-Implementation: [geometry and mass rules](../../imppy/fem/operators.py) ·
+**Source** · [Geometry and mass rules](../../imppy/fem/operators.py) ·
 [Material rules](../../imppy/fem/quadrature.py)
 
 ### Element geometry measures
 
-IMPPY measures the geometry of a cell at three levels, and the checks built
-on them are not interchangeable.
-
-The first level is an element mean.
 [`ElementMeasures`](../../imppy/fem/runtime.py) computes the dimensionless
-observation
+element mean
 
 ```math
  J_e^{\mathrm{obs}}=\frac{\sum_q w_{eq}^0J_{eq}}{V_e^0}.
 ```
 
-`element_J_min` is its minimum over the cells with positive activity. The
-weights and the reference volumes are not activity-scaled. With
-uniform-gradient one-point integration,
-$`J_e^{\mathrm{obs}}=\det\overline F_e`$, where $`\overline F_e`$ uses the
-averaged reference gradients above. For a nonaffine deformation, this can
-differ from the actual geometric ratio of current to reference volume.
+`element_J_min` is the minimum over cells with positive activity. The weights
+and reference volumes exclude activity. With one-point integration,
+$`J_e^{\mathrm{obs}}=\det\overline F_e`$ uses the averaged gradients in
+$`\overline F_e`$. For nonaffine deformations, this determinant can differ
+from the actual ratio of current to reference volume.
 
-The geometry checks measure different quantities:
+IMPPY checks the volume ratio at three scales.
 
 | Check          | Quantity                                                  | Abort setting                    |
 | -------------- | --------------------------------------------------------- | -------------------------------- |
@@ -156,19 +139,21 @@ The geometry checks measure different quantities:
 | Material point | Minimum pointwise $`J`$                                   | `limits.abort.j_gp_abort`        |
 | Whole cell     | Guaranteed Jacobian-ratio lower bound throughout the cell | `limits.abort.cell_jacobian_min` |
 
-Passing a mean or a point check does not imply a whole-cell pass. Numerical
-removal needs its own geometric witness, which need not be a material point.
+A mean or point check can miss a fold elsewhere in the cell. The solver
+also checks the smallest pointwise stretch against `limits.abort.sigma_gp_abort`.
+Numerical removal needs its own geometric evidence, which may lie between
+material points.
 
 ## Constitutive update
 
-The von Mises (J2) models update the effective stress with an elastic trial
-followed by a plastic return. The equivalent stress is
-$`\sigma_{\mathrm{eq}}=\sqrt{3s:s/2}`$; the flow law uses the accumulated
-plastic strain, the plastic-strain rate and the temperature of the increment.
-The mean stress follows the volume change of the cell. Write
-$`\Delta t_n=h_n`$ for the [time increment](#the-explicit-increment).
+Both von Mises (J2) models update the undamaged **effective stress** by
+elastic trial and plastic return. The equivalent stress is
+$`\sigma_{\mathrm{eq}}=\sqrt{3s:s/2}`$. Mean stress follows cell volume.
+[Damage](#stress-and-stored-energy-degradation) converts effective stress to
+the mechanical stress used in force assembly.
 
-The reference-volume element average of a point quantity $`a_q`$ is
+Write $`\Delta t_n=h_n`$ for the [time increment](#the-explicit-increment).
+The reference-volume average of a point quantity $`a_q`$ is
 
 ```math
 \langle a\rangle_e^0=\frac{\sum_q w_q^0 a_q}{\sum_q w_q^0};
@@ -176,14 +161,12 @@ The reference-volume element average of a point quantity $`a_q`$ is
 
 in particular, $`\bar J=\langle J\rangle_e^0`$.
 
-Effective stress describes the undamaged material.
-[Damage degradation](#damage-and-material-removal) converts it into the
-mechanical stress used in force assembly.
-
 ### Strength, return and pressure
 
-Two constitutive paths share the Johnson–Cook flow stress: a hypoelastic
-radial return and a multiplicative finite-strain return.
+The [hypoelastic model](#objective-trial-stress)
+and [multiplicative return](#multiplicative-return) share the Johnson–Cook
+flow stress. It depends on accumulated plastic strain, plastic-strain rate
+and temperature.
 
 #### Objective trial stress
 
@@ -196,8 +179,8 @@ s_{\mathrm{trial}}=\mathrm{dev}\!\left(
 
 The relative deformation is $`f_\Delta=F_{n+1}F_n^{-1}=V_\Delta Q_\Delta`$,
 where $`V_\Delta`$ is its positive left stretch and $`Q_\Delta`$ its proper
-rotation. The spatial strain increment is $`E_\Delta=\log V_\Delta`$. The two
-stress rates differ in the rotation $`\Delta R`$:
+rotation. The spatial strain increment is $`E_\Delta=\log V_\Delta`$.
+The selected stress rate determines $`\Delta R`$.
 
 - Green–Naghdi (`model.stress_rate="gn"`) uses the total-polar increment
   $`\Delta R=R_{n+1}R_n^T`$, where $`F=RU`$ has rotation $`R`$ and right
@@ -206,25 +189,25 @@ stress rates differ in the rotation $`\Delta R`$:
 
 In the small-step limit, $`E_\Delta/\Delta t_n\to D`$ and
 $`(Q_\Delta-I)/\Delta t_n\to W`$, so the two choices retain their distinct
-continuous stress rates. A finite rigid rotation gives $`V_\Delta=I`$: the
-old stress rotates without a strain or pressure increment.
+continuous stress rates. A finite rigid rotation gives $`V_\Delta=I`$ and
+rotates the old stress without a strain or pressure increment.
 
 **Objectivity.** Under independent observer rotations $`O_n,O_{n+1}`$, the
 increments transform as $`E'_\Delta=O_{n+1}E_\Delta O_{n+1}^T`$ and
 $`\Delta R'=O_{n+1}\Delta R O_n^T`$. The trial stress and the isotropic
-radial return have the same covariance. The viscosity and hourglass
-increments use the step velocity instead: they are objective as rates,
-without this two-endpoint property. The material-hourglass law adds
-$`\Gamma v\,\Delta t_n`$ on the cell's end-of-step polar axes at its eight
-points; these increments vanish for a rigid step.
+radial return share this covariance. Viscosity and hourglass increments
+use the step velocity. They are objective as rates but lack this
+two-endpoint property. At eight points the material-hourglass law adds
+$`\Gamma v\,\Delta t_n`$ on the cell's end-of-step polar axes. These
+increments vanish for a rigid step.
 
-Implementation: [material increment](../../imppy/constitutive/increment.py) ·
+**Source** · [Material increment](../../imppy/constitutive/increment.py) ·
 [Corotated trial](../../imppy/fem/kinematics.py)
 
 #### Johnson–Cook strength and radial return
 
-The Johnson–Cook strength uses a hardening cap, a reference-rate clamp and a
-step-frozen thermal multiplier $`S_T`$:
+Johnson–Cook strength combines capped hardening, a clamped rate factor
+and a thermal multiplier $`S_T`$ held fixed over the step.
 
 ```math
 \sigma_y=(A+B\min(\bar\varepsilon_p,\varepsilon_{\mathrm{cap}})^n)
@@ -249,9 +232,9 @@ S_T=\begin{cases}
 \end{cases}
 ```
 
-The hardening cap $`\varepsilon_{\mathrm{cap}}`$ changes the flow curve, not
-the accumulated strain. A card's fitted strain range (`eqp_calibration_max`)
-is observed and reported; it does not change the law.
+The hardening cap $`\varepsilon_{\mathrm{cap}}`$ changes the flow curve
+while accumulated strain continues to grow. The fitted strain range
+(`eqp_calibration_max`) serves only as a [validity check](output.md#model-validity-boundary).
 
 At a flowing point, the hypoelastic radial return solves
 
@@ -268,8 +251,7 @@ elastic point keeps its trial stress.
 
 #### Hypoelastic mean stress
 
-Without thermal expansion, the mean stress integrates the volume change of
-the cell:
+Without thermal expansion, mean stress follows the cell's volume change.
 
 ```math
 p_{n+1}=\max\!\left(p_n+K
@@ -283,34 +265,30 @@ $`V_{e,n}=\sum_qw_q^0J_{q,n}`$, and the card's constant $`K`$. The update
 integrates the current-volume-mean dilatation rate exactly, so it preserves
 the initial pressure and any clamp offset.
 
-The floor is a **stress** threshold. From zero pressure at the reference
-volume, without a prior clamp, it is reached at
-$`\bar J=\exp(\log J_c/J_c)`$, about 0.018 for $`J_c=0.3`$. Retained material
-points in solver runs must satisfy $`J\ge`$ `limits.abort.j_gp_abort`
-(default 0.05), so with both defaults the cell pressure cannot reach the
-floor. Three qualifications apply:
+**When can the floor engage?** The floor limits stress. Starting at zero
+pressure and reference volume with no prior clamp, it engages at
+$`\bar J=\exp(\log J_c/J_c)`$, about 0.018 for $`J_c=0.3`$. Retained points
+must satisfy $`J\ge 0.05`$ at the default `limits.abort.j_gp_abort`.
+This keeps the cell mean above the threshold for clamping.
 
-- This bound does not cover the material-hourglass eight-point pressures:
-  past the floor they are counted, not held.
-- Other permitted floors, or loaded histories, can engage the safeguard;
-  every engagement is counted.
-- Invalid included endpoints reject the increment; removed or
-  removal-selected cells supply no volume history to the survivors.
+- IMPPY counts every clamp, including those due to other floor settings or
+  loaded histories. For the eight material-hourglass pressures it counts
+  crossings without clamping the point pressures.
+- An invalid included endpoint rejects the step. Removed cells and cells
+  selected for removal contribute no volume history to survivors.
 
-Thermal expansion uses a state law instead,
-$`p=K\log(\bar J/\bar H)`$, with
+**With thermal expansion**, $`p=K\log(\bar J/\bar H)`$, where
 $`\bar H=\langle(1+\alpha_T(T-T_{\mathrm{room}}))^3\rangle_e^0`$.
-At or below $`K\log J_c/J_c`$, this thermal state is rejected rather than
-clamped.
+At or below $`K\log J_c/J_c`$ the solver rejects this state.
 
 #### Multiplicative return
 
-`model.constitutive_model="hyper"` splits $`F=F_eF_p`$ into elastic and
-plastic deformation gradients in the athermal model, and stores
-$`C_p^{-1}=F_p^{-1}F_p^{-T}`$. Its isochoric elastic tensor is
-$`\bar b_e=J^{-2/3}F C_p^{-1}F^T`$; this bar removes the volume change, and
-does not denote an element average. The athermal elastic potential and
-stresses are
+Without thermal coupling, `model.constitutive_model="hyper"` splits $`F=F_eF_p`$ into
+elastic and plastic deformation gradients and stores
+$`C_p^{-1}=F_p^{-1}F_p^{-T}`$. In the isochoric elastic tensor
+$`\bar b_e=J^{-2/3}F C_p^{-1}F^T`$, the bar indicates removal of volume
+change. The volumetric term still uses a cell mean. The athermal elastic
+potential and stresses are
 
 ```math
 \Psi=U(\bar J)+\frac{\mu}{2}(\mathrm{tr}(\bar b_e)-3),\qquad
@@ -319,24 +297,24 @@ p=U'(\bar J),\qquad s_q=\frac{\mu}{J_q}\,\mathrm{dev}(\bar b_{e,q}).
 ```
 
 Below $`J_c`$, $`U`$ continues linearly with slope $`p_c=K\log J_c/J_c`$,
-giving $`p=p_c`$. Isotropic thermal expansion changes only the volumetric
-ratio, as described [below](#thermal-evolution).
+giving $`p=p_c`$. [Isotropic thermal expansion](#thermal-evolution)
+changes only the volumetric ratio.
 
 The yield test uses the Cauchy equivalent stress. A bounded sequence of
-exponential-map rays updates the plastic metric in the trial principal axes,
-and each ray freezes its flow direction. This nonlinear return differs from
-the hypoelastic relation above. An unresolved local return rejects the trial.
+exponential-map rays updates the plastic metric in the trial principal axes.
+Each ray fixes its flow direction. Failure to resolve this nonlinear local
+return rejects the trial.
 
-Implementation: [flow law](../../imppy/constitutive/johnson_cook.py) ·
+**Source** · [Flow law](../../imppy/constitutive/johnson_cook.py) ·
 [Radial return](../../imppy/constitutive/hypo_return.py) ·
 [Finite-strain return](../../imppy/constitutive/multiplicative.py)
 
 ### Plastic work and stored energy
 
-The Johnson–Cook work integral holds the rate and the temperature of the
-increment fixed while it integrates the hardening. Its effective plastic-work
-density $`\Delta w_{p,q}^{\mathrm{eff}}`$ is per **current** volume. For an
-included point, the recorded mechanical work is
+The Johnson–Cook work integral holds rate and temperature fixed while
+integrating hardening. The effective plastic-work density
+$`\Delta w_{p,q}^{\mathrm{eff}}`$ is per **current** volume. Each included
+point contributes mechanical work
 
 ```math
 \Delta W_{p,q}=w_q^0 a_q\max(J_q,J_{\min})
@@ -345,23 +323,22 @@ included point, the recorded mechanical work is
 
 Here $`a_q`$ is the cell activity, $`D_{d,q}^{n}`$ the previously accepted
 degradation and $`J_{\min}`$ the `limits.floors.j_min` volume-weight floor.
-This work is in joules. The output `plast_work` is its global cumulative sum;
-`internal_work_remainder` is derived from the work balance instead.
+`plast_work` sums this work globally in joules. The work balance gives
+`internal_work_remainder`.
 
-Stored energy differs between the two models. The multiplicative
-stored-energy densities are already per **reference** volume, so their
-integration needs no extra $`J`$. Hypoelasticity reports the current-volume
-quadratic estimate $`p^2/(2K)+s:s/(4\mu)`$. Its deviatoric law has no stored
-potential: a closed elastic cycle with rotating stretch axes can leave
-deviatoric stress. This energy is therefore an approximate diagnostic, not an
-exactly work-conjugate finite-strain potential.
+- **Multiplicative.** Stored-energy densities are per **reference** volume
+  and need no extra $`J`$ factor.
+- **Hypoelastic.** The current-volume estimate $`p^2/(2K)+s:s/(4\mu)`$ is
+  approximate. The deviatoric law lacks a work-conjugate finite-strain
+  potential. A closed elastic cycle with rotating stretch axes can leave
+  residual deviatoric stress.
 
-Implementation: [energy kernels](../../imppy/constitutive/energy.py)
+**Source** · [Energy kernels](../../imppy/constitutive/energy.py)
 
 ### Thermal evolution
 
-Adiabatic coupling evaluates the material return at the previously accepted
-temperature, and then corrects the temperature. The deposited heat density is
+After the material return at the previously accepted temperature, the
+adiabatic update corrects temperature using the deposited heat density
 
 ```math
 Q=\beta_T\Delta w_p^0+\beta_d\Delta Y,
@@ -375,19 +352,19 @@ reference volume, before activity and quadrature weighting.
 **Without expansion**, $`\rho_0 c_p\Delta T=Q`$, with the card's specific
 heat $`c_p`$.
 
-**With expansion**, use the cell means $`x=\bar J/\bar H`$, not the mean of
-pointwise volume ratios. The effective volume potential is per reference
-volume, and its derivative with respect to $`\bar J`$ gives the mean stress:
+**With expansion**, form the ratio of cell means $`x=\bar J/\bar H`$
+before evaluating the volume potential. Averaging pointwise ratios would
+give a different law. Differentiating the potential per reference volume
+with respect to $`\bar J`$ gives the mean stress.
 
 | Model                    | Volume potential $`\Psi_{\mathrm{vol}}`$ | Mean stress $`p`$ |
 | ------------------------ | ---------------------------------------- | ----------------- |
 | Multiplicative (`hyper`) | $`U(x)`$                                 | $`U'(x)/\bar H`$  |
 | Hypoelastic (`hypo`)     | $`K\bar H(x\log x-x+1)`$                 | $`K\log x`$       |
 
-Here $`\bar H`$ is the mean thermal volume factor defined in the
-[pressure law](#hypoelastic-mean-stress); $`U`$ retains its compression
-continuation. Apply the [damage split](#damage-and-material-removal) to this
-potential.
+The [pressure law](#hypoelastic-mean-stress) defines $`\bar H`$.
+$`U`$ retains its compression continuation. The
+[damage split](#stress-and-stored-energy-degradation) applies to the potential.
 
 The temperature then follows from an entropy balance. Let $`\mathcal F_e`$
 integrate that potential and the caloric density
@@ -410,37 +387,33 @@ free energy supplies the incremental bulk stiffness at fixed entropy that the
 timestep estimates use. A failed pressure or heat-capacity check rejects the
 update.
 
-Implementation: [thermoelastic derivatives](../../imppy/constitutive/thermoelastic.py) ·
+**Source** · [Thermoelastic derivatives](../../imppy/constitutive/thermoelastic.py) ·
 [Thermal update](../../imppy/constitutive/thermal.py) ·
 [Thermal configuration](configuration_reference.md#thermal-evolution)
 
 #### Melt as damage
 
-At the card's melt temperature, the default
-`model.thermal.melt_treatment="abort"` rejects the update. The alternative,
-`"damage"`, is a solid-degradation surrogate, without latent heat or liquid
-mechanics. A point is eligible only in a deformable, damage-enabled body with
-a complete fracture card; rigid projectiles and the Taylor anvil are
-excluded.
+At the card's melt temperature, `model.thermal.melt_treatment="abort"`
+(default) rejects the update. The `"damage"` option represents melting as
+solid degradation. It requires a deformable body with damage enabled and a
+complete fracture card, excluding rigid projectiles and the Taylor anvil.
 
-A melted point reaches $`D_d=1`$ with deletion enabled, or 0.99 without, and
-so retains 0% or 1% of its deviatoric support. The failed-point rule can
-still retain the cell. Compression remains undegraded, and tensile pressure
-uses the mean remaining support. For eight equal-weight points with one
-molten point, that factor is 0.87625 without deletion, or 0.875 with deletion
-while the cell remains. A hot point that is already at its damage target does
-not itself abort the run.
+With deletion enabled, a melted point reaches $`D_d=1`$ and loses all
+deviatoric support. Without deletion it reaches 0.99 and retains 1%.
+A hot point already at its damage target does not itself trigger an abort.
+
+The [failed-point rule](#cell-removal) can retain the cell. Compression
+stays intact and tensile pressure uses the mean remaining support. With one
+molten point and seven intact points of equal weight, the tensile factor is
+0.875 with deletion enabled and 0.87625 without it.
 
 ## Damage and material removal
 
-Ductile damage has two stages on both constitutive paths: Johnson–Cook
-initiation, then fracture-energy degradation of the stress. A separate
-removal rule decides when a cell becomes inactive.
-
-Two histories are kept apart: the initiation index $`\omega`$ and the
-stiffness degradation $`D_d`$. Initiation uses the triaxiality and
-damage-rate conventions of the card, independently of the rate clamp of the
-strength law.
+Both constitutive models track Johnson–Cook initiation $`\omega`$ and
+subsequent fracture-energy degradation $`D_d`$ separately. The damage card
+sets the triaxiality and rate conventions independently of the strength
+law's rate clamp. A [separate rule](#cell-removal) decides when to remove
+the cell.
 
 ### Initiation
 
@@ -453,7 +426,7 @@ r=\dot{\bar\varepsilon}_p/\dot\varepsilon_{0,d}.
 ```
 
 The damage card supplies the constants $`D_1,\ldots,D_5`$, the reference rate
-$`\dot\varepsilon_{0,d}`$ and its rate-factor convention:
+$`\dot\varepsilon_{0,d}`$ and the rate-factor convention.
 
 | Damage rate law             | $`R(r)`$               |
 | --------------------------- | ---------------------- |
@@ -465,22 +438,20 @@ When $`D_4=0`$, all three rate factors are one, including at zero rate.
 The raw logarithmic law requires $`r\gt 0`$ when $`D_4\ne0`$.
 
 **Conventions and guards.** Input conversion puts $`D_3`$ in the
-tension-positive Johnson–Cook convention; Abaqus uses the opposite parameter
+tension-positive Johnson–Cook convention. Abaqus uses the opposite parameter
 sign. Numerical guards clip $`\eta`$ to $`[-50,50]`$ and cap the exponential
 argument at 700. A flowing point with a nonfinite or nonpositive
 $`\varepsilon_f`$ rejects the trial.
 
-**Accumulation.** For increment-frozen $`\varepsilon_f`$,
+**Accumulation.** Holding $`\varepsilon_f`$ fixed over the step gives
 $`\omega_{n+1}=\min(1,\omega_n+\Delta\bar\varepsilon_p/\varepsilon_f)`$.
-An increment that crosses one is split into a pre-initiation and a
-post-initiation portion.
+The solver splits a crossing increment at the onset of damage.
 
-Implementation: [initiation and rate conventions](../../imppy/constitutive/damage.py)
+**Source** · [Initiation and rate conventions](../../imppy/constitutive/damage.py)
 
 ### Fracture-energy evolution
 
-After initiation, exponential degradation is driven by the effective plastic
-work per reference volume:
+Only the effective plastic work after initiation drives degradation.
 
 ```math
 D_{d,n+1}=1-(1-D_{d,n})
@@ -488,16 +459,15 @@ D_{d,n+1}=1-(1-D_{d,n})
 \qquad h_e=(V_e^0)^{1/3}.
 ```
 
-$`G_f`$ is the fracture energy per area, in J/m², and
-$`\Delta w_{\mathrm{post}}^0`$ is the effective plastic work of the
-post-initiation portion, in J/m³. This driver is converted to reference
-volume before degradation; it is not the damage-degraded mechanical work
-recorded as `plast_work`.
+$`G_f`$ is fracture energy per area [J/m²]. The driver
+$`\Delta w_{\mathrm{post}}^0`$ is effective plastic work converted to
+reference volume [J/m³] before degradation. [`plast_work`](#plastic-work-and-stored-energy)
+records mechanical work after degradation.
 
-Along continuous softening the law gives
-$`h_e(1-D_d)\,d w_{\mathrm{post}}^0=G_f\,dD_d`$. So $`G_f`$ controls the
-degraded plastic work per reference crack area, not the stored elastic energy
-that damage releases; that release is recorded separately as `damage_dissip`.
+Continuous softening gives
+$`h_e(1-D_d)\,d w_{\mathrm{post}}^0=G_f\,dD_d`$. Thus $`G_f`$ controls the
+degraded plastic work per reference crack area. `damage_dissip` separately
+records stored elastic energy released by damage.
 
 ### Stress and stored-energy degradation
 
@@ -510,57 +480,52 @@ The effective stress $`s+pI`$ gives the mechanical stress
 \quad p^+=\max(p,0),\quad p^-=\min(p,0).
 ```
 
-Here $`\overline{1-D_d}_e=\langle1-D_d\rangle_e^0`$. The parts of the stress
-degrade differently: deviatoric degradation is local, tensile pressure uses
-the cell mean, and compression is undegraded. The stored deviatoric and
-tensile-volume energy components use the same linear remaining-stiffness
-factors, and compression remains intact. Cell activity is applied separately,
-during force assembly.
+Stress and stored energy use the same remaining-stiffness factors.
+Deviatoric terms degrade locally. Tensile volume terms use the cell mean
+$`\overline{1-D_d}_e=\langle1-D_d\rangle_e^0`$. Compression stays intact.
+Force assembly applies cell activity separately.
 
-Finite-step mechanical work and plastic heating freeze the previously
-accepted damage, so the coupling remains first order even with an exact local
-exponential update.
+Mechanical work and plastic heating use the previously accepted damage.
+This keeps the coupling first order even with an exact local exponential update.
 
 ### Cell removal
 
-With damage deletion enabled, reaching $`D_d=0.99`$ triggers the jump to one;
-without it, the degradation is capped at 0.99. The failed-point count needed
-to remove a cell is `erosion.element_deletion.min_failed_points`.
+With deletion enabled, degradation jumps from $`D_d=0.99`$ to one.
+`erosion.element_deletion.min_failed_points` sets how many failed points
+remove a cell. Without deletion, degradation stops at 0.99.
 
-Damage, point collapse and geometric erosion are different removal criteria.
-Accounting for the removed mass and work does not remove their effect on
-support or on momentum transfer. Retained cells normally need a whole-cell
-pass.
+Point collapse and geometric erosion can independently remove cells.
+Removal changes support and momentum transfer even when the solver accounts
+for lost mass and work. Retained cells normally need a [whole-cell pass](#element-geometry-measures).
 
 Under plate-only geometric erosion (`erosion.geometric.bodies="plate"`), the
 [projectile-fold rule](configuration_reference.md#projectile-fold-rule)
 removes confirmed nonpositive-$`J`$ folds but retains unresolved or
-unconfirmed cells. Those retained cells add a stability reason; removed folds
-add none. The point collapse checks still apply; see the
-[conditions that stop a run](output.md#conditions-that-stop-a-run).
+unconfirmed cells. Only those retained cells add a stability reason under
+this rule. The [point collapse checks](output.md#conditions-that-stop-a-run)
+still apply.
 
-Implementation: [damage law](../../imppy/constitutive/damage.py) ·
+**Source** · [Damage law](../../imppy/constitutive/damage.py) ·
 [Mechanical stress](../../imppy/fem/material.py) ·
 [Accepted removal](../../imppy/fem/transactions.py)
 
 #### Contact work at removal
 
-Removing a cell under a loaded contact needs care, because the old boundary
-may no longer supply a valid contact force.
+A folded cell may leave the old boundary without a valid endpoint contact
+force. For undamped contact, the solver tests cells selected for geometric
+deletion against a whole-cell lower bound of zero, independently of
+`limits.abort.cell_jacobian_min`.
 
-With undamped contact, a selected geometric deletion uses a **joint
-motion/removal event** if the old map is not guaranteed positive. The test
-applies the whole-cell lower bound at zero, rather than
-`limits.abort.cell_jacobian_min`, to the cells selected for removal. An
-undecided result selects the joint event without stopping the run; otherwise
-the ordinary removal path applies. This decision is independent of the other
-restrictions on splitting the ordinary velocity update.
+- **Guaranteed positive map.** Ordinary removal applies.
+- **Failed or undecided test.** A **joint motion/removal event** transfers
+  the valid left spring state to the post-removal boundary. An undecided
+  test alone does not stop the run. The new boundary must pass the usual
+  contact checks. The next velocity update uses the new force and checked
+  stiffness rows.
 
-A folded cell may not admit an old-boundary endpoint force. The joint event
-therefore transfers the valid left spring state to the post-removal boundary,
-which must pass the ordinary contact checks. The next velocity update uses its new force
-and its checked stiffness rows. The event quadrature becomes first order; the
-endpoint force laws remain unchanged.
+This choice is independent of the restrictions on
+[splitting the velocity update](#the-explicit-increment). Event quadrature
+becomes first order while the endpoint force laws stay unchanged.
 
 Let $`f_n^c`$ and $`f^{c,+}_{n+1}`$ be the complete old and new contact force
 vectors, $`\Delta u`$ the completed nodal displacement, $`U`$ the contact
@@ -575,28 +540,28 @@ interface work and its numerical correction are
 
 The passive transfer supplies $`-\Delta U-D_{\mathrm{rem}}`$. The event adds
 $`W_{\mathrm{abs}}`$ once to `artificial_work.algorithmic`, a part of
-`numerical_work`. A tangential return here is removal loss, not sliding
-friction. The event work and the step bound of the new contact set are
-separate checks; neither establishes stability under changing contact
-operators.
+`numerical_work`. A tangential return here counts as removal loss. Event
+work and the new contact set's step bound are separate checks. Neither
+establishes stability under changing contact operators.
 
 ## Nodal penalty contact
 
-Contact is evaluated at selected boundary nodes against the faces of the
-opposing body. The sampled node is the **slave**; the opposing face is the
-**master**. `contact.role="bullet_slave"` samples projectile nodes against
-the target; `"plate_slave"` samples target nodes against the projectile. Only
-one direction supplies forces.
+A sampled boundary node (**slave**) interacts with an opposing face
+(**master**). [`contact.role`](configuration_reference.md#contact) selects
+the only direction that supplies forces.
 
-A finite penalty permits penetration, and changing the sampled side can
-change the discrete response.
-[Direction and search settings](configuration_reference.md#contact)
+| Role                     | Sampled nodes | Opposing faces |
+| ------------------------ | ------------- | -------------- |
+| `bullet_slave` (default) | Projectile    | Target         |
+| `plate_slave`            | Target        | Projectile     |
+
+Finite penalties permit penetration. Switching sides can change the
+discrete response.
 
 ### Reference stiffness
 
-The penalty stiffness is derived from the elastic stiffness of the elements
-on both sides. For vertex $`a`$ of reference cell $`\Omega_{0,e}`$, the
-elastic nodal block is
+Both bodies contribute elastic stiffness. For vertex $`a`$ of reference cell
+$`\Omega_{0,e}`$, the elastic nodal block is
 
 ```math
 D_{e,a}=\int_{\Omega_{0,e}}\!
@@ -614,25 +579,26 @@ K_s=n_s^T\!\left(\sum_{e\ni s,\;\mathrm{active}}D_{e,s}\right)n_s,
 A_s=\sum_{e\ni s,\;\mathrm{active}}\frac{V_e^0}{\ell_e(n_s)}.
 ```
 
-Each active incident cell contributes once; $`\ell_e(n_s)`$ is its reference
-extent along $`n_s`$. For the master owner cell $`m`$, let $`\bar D_m`$
-average its vertex blocks. Its stiffness per area and the pair coefficient
-are
+Each active incident cell contributes once. Its reference extent along
+$`n_s`$ is $`\ell_e(n_s)`$. Averaging vertex blocks of the master owner
+cell $`m`$ gives $`\bar D_m`$. The master stiffness per area and pair
+stiffness are
 
 ```math
 k_m=\frac{n_m^T\bar D_m n_m}{V_m^0/\ell_m(n_m)},\qquad
 K_n=\beta\,\frac{K_s k_m}{K_s/A_s+k_m}.
 ```
 
-Here $`\beta`$ is `contact.kn_beta`; $`K_s`$ and $`K_n`$ are in N/m,
-$`k_m`$ in N/m³ and $`A_s`$ in m². Thus $`K_n`$ is the $`\beta`$-scaled
-series combination of $`K_s`$ and $`k_m A_s`$: a numerical, element-based
-stiffness rather than an exact body compliance. $`A_s`$ differs from the
-boundary tributary area in the
-[contact-area output](output.md#numeric-file-columns). A retained orphan
-without active incident cells uses its carried reference support.
+The multiplier $`\beta`$ is `contact.kn_beta`. Scaling the series combination
+of $`K_s`$ and $`k_m A_s`$ by $`\beta`$ gives $`K_n`$. The spring gives an
+element-based approximation of the bodies' compliance. Units are N/m for $`K_s`$
+and $`K_n`$, N/m³ for $`k_m`$ and m² for $`A_s`$.
 
-Implementation: [reference blocks](../../imppy/contact/surface.py) ·
+The [reported contact area](output.md#numeric-file-columns) uses boundary
+tributary area, distinct from $`A_s`$. A retained orphan without active
+incident cells keeps its reference support.
+
+**Source** · [Reference blocks](../../imppy/contact/surface.py) ·
 [Pair scale](../../imppy/contact/law.py) · [Penalty assembly](../../imppy/contact/setup.py)
 
 ### Normal spring and contact history
@@ -645,23 +611,21 @@ elastic compression is $`z=[\delta-g_0]_+`$, giving
 f_n=K_n z,\qquad U_n=\tfrac12K_n z^2,\qquad [a]_+=\max(a,0).
 ```
 
-The spring carries a history, under these rules:
+- A resolved swept approach loads a new spring. An unswept initial overlap
+  enters $`g_0`$ and starts unloaded.
+- Changing facets under load preserves $`K_n`$ and $`g_0`$. The offset may
+  adjust at zero compression.
+- [Removal](#contact-work-at-removal) transfers or closes the spring and
+  accounts for its work separately.
+- If the solver cannot resolve a loaded spring's geometry, it rejects the
+  step to avoid losing the spring history.
 
-- Only a resolved swept approach loads a new spring. An unswept initial
-  overlap enters $`g_0`$ and starts unloaded.
-- A loaded facet change retains $`K_n`$ and $`g_0`$; the offset may adjust at
-  zero compression.
-- Removal transfers or closes the spring, with its own work account.
-- Unresolved loaded geometry rejects the step rather than erasing the
-  history.
-
-Implementation: [episode history](../../imppy/contact/state.py) ·
-[Removal accounting](#damage-and-material-removal)
+**Source** · [Episode history](../../imppy/contact/state.py)
 
 ### Approach damping
 
 Let $`v_{\mathrm{rel}}`$ be the slave velocity minus the interpolated master
-velocity, and $`v_n=n\cdot v_{\mathrm{rel}}`$. Damping acts on approach only:
+velocity, and $`v_n=n\cdot v_{\mathrm{rel}}`$. Damping acts on approach only.
 
 ```math
 f_d=c_n[-v_n]_+,\qquad N=f_n+f_d,\qquad
@@ -684,36 +648,34 @@ The input $`\zeta`$ generally differs from the modal damping ratio of an
 isolated pair, $`c_n/(2\sqrt{K_n m_{\mathrm{red}}})`$, where
 $`m_{\mathrm{red}}`$ is the reduced mass.
 
-Implementation: [damping scale](../../imppy/contact/setup.py)
+**Source** · [Damping scale](../../imppy/contact/setup.py)
 
 ### Tangential spring and friction
 
 Friction is an elastic tangential spring, limited by a Coulomb disk. Write
 $`K_t=\beta_tK_n`$, where $`\beta_t`$ is `contact.friction.penalty_factor`.
 
-**Trial.** Transport the stored elastic tangential slip [m] into the current
-plane to obtain $`\bar\xi_t`$. A resolved normal rotation uses rotational
-transport; a missing previous normal, or nearly parallel/antiparallel
-normals, use projection, which can reduce the slip norm and energy. For
-$`K_t\gt 0`$, prepared relative displacement $`d`$ and
-$`P_t=I-n\otimes n`$, the trial is
+**Trial.** Transport stored elastic slip [m] into the current tangent plane
+to obtain $`\bar\xi_t`$. Rotate the slip when the normal rotation is
+resolved. If the previous normal is missing or the normals are nearly parallel
+or antiparallel, use projection, which can reduce slip norm and energy. For $`K_t\gt 0`$,
+prepared relative displacement $`d`$ and $`P_t=I-n\otimes n`$, the trial is
 
 ```math
 \xi_{\mathrm{tr}}=\bar\xi_t+\alpha P_t d,\qquad
 f_t^{\mathrm{tr}}=-K_t\xi_{\mathrm{tr}}.
 ```
 
-Preparation removes the material-frame rotation. Eligible unchanged-facet
-intervals also average the endpoint interpolation weights and the normal
-transport, so $`d`$ differs from the raw slave-node displacement. Continuing
-contact uses $`\alpha=1`$; [first contact](#first-contact-within-an-increment)
-can use a smaller fraction.
+Preparing $`d`$ removes material-frame rotation from the relative motion.
+Eligible unchanged-facet intervals also average the endpoint interpolation
+weights and normal transport. Continuing contact uses $`\alpha=1`$.
+[First contact](#first-contact-within-an-increment) can use a smaller fraction.
 
-**Coulomb limit.** The limit is $`f_{\mathrm{lim}}=\mu_f f_n`$, where
-$`\mu_f`$ is `contact.friction.mu`: the normal spring force sets it.
+**Coulomb limit.** By default the normal spring sets
+$`f_{\mathrm{lim}}=\mu_f f_n`$, with $`\mu_f`$ from `contact.friction.mu`.
 `contact.friction.use_spring_only=false` uses $`f_{\mathrm{lim}}=\mu_f N`$
-instead, but is rejected with both friction and damping positive. Without
-damping, the two limits coincide.
+and is rejected when both friction and damping are positive. Without damping
+the limits coincide.
 
 **Return.** The radial return onto the friction disk is
 
@@ -729,20 +691,19 @@ f_t=-K_t\xi_{\mathrm{new}}.
 
 **Energy.** The stored tangential energy is
 $`U_t=K_t\lVert\xi_{\mathrm{new}}\rVert^2/2`$. Ordinary sliding dissipates
-$`\Delta D_f=f_{\mathrm{lim}}(1-r)\lVert\xi_{\mathrm{tr}}\rVert\geq0`$;
-sticking gives zero. At removal, the loss from a shrinking friction disk is
-removed contact energy instead. Assembly includes the reactions and the
-material-frame rotation terms of the tangential history. Force-work
-remainders and topology releases are accounted separately from sliding
-dissipation.
+$`\Delta D_f=f_{\mathrm{lim}}(1-r)\lVert\xi_{\mathrm{tr}}\rVert\geq0`$.
+Sticking dissipates zero. At removal, losses from a shrinking friction disk
+count as removed contact energy. Assembly includes reactions and rotation
+terms from tangential history. IMPPY accounts for force-work remainders
+and topology releases separately from sliding dissipation.
 
-Implementation: [point law and assembly](../../imppy/contact/law.py) ·
+**Source** · [Point law and assembly](../../imppy/contact/law.py) ·
 [Native law](../../imppy/contact/cpp/law.hpp) · [Slip transport](../../imppy/contact/state.py)
 
 ### First contact within an increment
 
-When contact begins partway through a step, only the motion after the
-crossing should load the tangential spring. For previous gap $`g_p\gt 0`$ and
+For a resolved first contact, only motion after the crossing loads the
+tangential spring. For previous gap $`g_p\gt 0`$ and
 current penetration $`\delta\gt 0`$, a resolved crossing gives
 
 ```math
@@ -751,12 +712,11 @@ current penetration $`\delta\gt 0`$, a resolved crossing gives
 \alpha=1-\tau_{\mathrm{toi}}.
 ```
 
-The fraction applies under these conditions: the previous observation must be
-one step old, on the same face, with valid interpolation data, and its
-material point, moved with the face, must be within
-$`h_{\mathrm{contact}}/4`$ of the new closest point. Otherwise $`\alpha=1`$.
-The fraction scales the tangential motion without a separate impact impulse;
-the normal offset still controls the normal loading.
+This fraction requires valid interpolation data on the same face from
+exactly one step earlier. The previous material point, moved with the face,
+must lie within $`h_{\mathrm{contact}}/4`$ of the new closest point.
+Otherwise $`\alpha=1`$. The fraction scales only tangential motion. There is
+no separate impact impulse and the offset still controls normal loading.
 
 Differentiating the spring trial includes both $`P_t d`$ and $`\alpha`$.
 The fraction derivative has a coefficient bounded by
@@ -766,70 +726,70 @@ c_{\mathrm{onset}}=
 K_t\lVert P_t d\rVert\frac{g_p}{(g_p+\delta)^2}.
 ```
 
-At onset, this term enlarges the assembled-node and pair-oscillator step
-bounds; the finite-motion term uses the preceding geometry and the current
-weights. With positive friction, a rounded fraction that erases a positive
-contact interval is rejected. These comparisons constrain step acceptance.
+At onset this term increases the assembled-node and pair-oscillator bounds
+used for step acceptance. The finite-motion term uses the preceding geometry
+and current weights. With positive friction, rounding a positive contact
+interval to zero rejects the step.
 
-Implementation: [tangent bound](../../imppy/contact/tangent.py) ·
-[native implementation](../../imppy/contact/cpp/tangent.hpp)
+**Source** · [Tangent bound](../../imppy/contact/tangent.py) ·
+[Native tangent bound](../../imppy/contact/cpp/tangent.hpp)
 
 ### Search and exposed-boundary continuation
 
-Some searches reject a closest point that they cannot guarantee; the ordinary
-candidate search uses its best point. Completion therefore does not guarantee
-every projection (see the
-[conditions that stop a run](output.md#conditions-that-stop-a-run) and the
-[assessments at completion](output.md#assessments-at-completion)).
+The ordinary candidate search uses its best point. Some searches
+[stop the run](output.md#conditions-that-stop-a-run) if they cannot prove
+a point is closest. [Completion](output.md#assessments-at-completion)
+alone cannot guarantee every projection.
 
-With `contact.role="plate_slave"`, self-overlap can bury a projectile face,
-which leaves a target node inside the projectile with an opening gap to that
-face. For a facet-interior query, an exposed-boundary replacement requires:
+With `contact.role="plate_slave"`, self-overlap can bury a projectile face.
+A target node inside the projectile can then have an opening gap to that
+face. For a facet-interior query, the solver must prove two things before
+substituting an exposed boundary.
 
-1. A containing cell identified by membership, within a cluster whose maps
-   are shown one-to-one.
-2. Exact rational checks on the binary64 coordinates showing competing
-   cluster patches are farther and excluding other active cells from the
-   possible nearest region.
+1. Membership identifies a containing cell in a cluster of one-to-one maps.
+2. Exact rational checks on the binary64 coordinates show that competing
+   cluster patches are farther away and exclude other active cells from
+   the possible nearest region.
 
 Failure to establish a replacement stops the run. Unsupported cases include
 new intersection edges, exposed-face edges/vertices and required cells with
 unresolved one-to-one maps. A subdivision limit never grants acceptance.
 
-The requesting evaluation returns no history and no forces; MPI gathers the
-active projectile cells only for this exceptional check. The force,
-spring-history and removal laws stay unchanged.
+The requesting evaluation returns no history or forces. MPI gathers active
+projectile cells only for this check. Force, spring-history and removal
+laws stay unchanged.
 
-Implementation: [exposed-boundary check](../../imppy/contact/exposed.py) ·
+**Source** · [Exposed-boundary check](../../imppy/contact/exposed.py) ·
 [Normal law](../../imppy/contact/law.py) ·
 [Contact setup](../../imppy/contact/setup.py) · [Contact state](../../imppy/contact/state.py)
 
 ## Numerical stabilization
 
-Two kinds of stabilization act on the mesh. Hourglass control resists the
-modes that one-point integration misses; viscosity acts on the resolved
-strain rates. The laws below give unit-activity contributions, which assembly
-scales by the cell activity.
+Hourglass control resists modes missed by one-point integration. Viscosity
+acts on resolved strain rates. Force assembly scales the contributions below
+by cell activity.
 
 ### Hourglass stabilization
 
-One-point HEX8 and WEDGE6 integration misses four and two hourglass modes
-per direction, respectively; TET4 has none. `regularization.hourglass_control`
-selects viscous, physical or material stabilization. On WEDGE6, all three
-selections use the viscous law. `off` is rejected for one-point HEX8/WEDGE6
-cells; affine TET4 is exempt.
+One-point integration needs native kernels. The cell type determines which
+`regularization.hourglass_control` choices apply.
 
-All three laws apply the operator $`\Gamma`$ componentwise to the nodal
-velocity. Its base vectors have mean-square entry one, and are then projected
-orthogonal to the fields that are linear in the current coordinates. The HEX8
-bases span the four classical $`\pm1`$ vectors; the forces depend on the
-span.
+| Cell        | Missed modes per direction | Treatment                                     |
+| ----------- | -------------------------: | --------------------------------------------- |
+| HEX8        |                          4 | Choose viscous, physical or material control. |
+| WEDGE6      |                          2 | All three selections use the viscous law.     |
+| Affine TET4 |                          0 | `off` is allowed.                             |
+
+All three laws apply $`\Gamma`$ to each nodal velocity component. Its basis
+vectors start with mean-square entry one. Projection makes them orthogonal
+to fields linear in the current coordinates. HEX8 forces depend on the span
+of the four classical $`\pm1`$ vectors.
 
 #### Viscous control
 
 The projected Flanagan–Belytschko law gives
 $`f_h=-a_h\Gamma^T\Gamma v`$, with
-$`a_h=0.1\rho_h c V_h^{2/3}/4\geq0`$. The scaling uses the mean map:
+$`a_h=0.1\rho_h c V_h^{2/3}/4\geq0`$. Scaling uses the mean map with
 $`J_h=\det\overline F`$, $`V_h=|J_h|V_e^0`$ and $`\rho_h=\rho_0/|J_h|`$.
 Here $`\overline F`$ comes from the uniform reference gradients, so $`V_h`$
 can differ from the integral of $`\det F`$ in a distorted cell.
@@ -841,13 +801,11 @@ fixed. The damping of this law contributes to the timestep bound.
 #### Physical control
 
 On HEX8, corotational assumed-strain stabilization uses material-derived
-elastic blocks and twelve stress amplitudes per cell. The modes use
-plane-stress bending pairs and a uniaxial fourth mode. A radial flow-stress
-limit supplies plastic dissipation, independently of the material stress at
-the centroid. This keeps the stabilization active at yield, but it can
-overpredict bending resistance, as the
-[estimate below](#physical-mode-bending-estimate) illustrates. The elastic
-step bound freezes the operator and omits the modal geometric stiffness.
+elastic blocks and twelve stress amplitudes per cell. It combines plane-stress
+bending pairs and a uniaxial fourth mode. A radial flow-stress limit supplies
+plastic dissipation independently of the centroid stress. Stabilization thus
+remains active at yield and can [overpredict bending resistance](#physical-mode-bending-estimate).
+The elastic step bound freezes the operator and omits modal geometric stiffness.
 
 #### Material control
 
@@ -857,23 +815,20 @@ eight Gauss points, coupled through enhanced modes and a cell equilibrium
 solve. Visualization reconstructs the elastic field before this switch and
 reads the eight committed points afterward.
 
-This selection requires the hypoelastic Green–Naghdi (GN) path and rejects
-thermal coupling, and the failed-point count must be one or all. The collapse
-checks keep the full hexahedral Gauss-point geometry, despite the one-point
-primary kinematics. Combined plastic states have the limitations stated in
-[model boundaries](#model-boundaries). Assess the chosen stabilization as
-part of the numerical model (see the one-point row of the
-[conditions that stop a run](output.md#conditions-that-stop-a-run)).
+Material control requires athermal hypoelastic Green–Naghdi (GN) response
+and a failed-point count of one or all. Collapse checks use the full HEX8
+Gauss-point geometry even with one-point primary kinematics. See the
+[limits under combined plastic loading](#model-boundaries) and
+[one-point rejection conditions](output.md#conditions-that-stop-a-run).
 
 #### Physical-mode bending estimate
 
-A simple section shows how independent centroid and modal yield limits can
-overpredict bending. Take an idealized rectangular section of width $`b`$,
-depth $`H=nh`$ and $`n`$ equal layers of rectangular hexahedra. Assume
+Consider a rectangular section of width $`b`$, depth $`H=nh`$ and $`n`$
+equal layers of rectangular hexahedra. Assume
 small-strain pure uniaxial bending, constant $`\sigma_y`$ and full saturation
 of both contributions. The centroids supply
 $`M_{\mathrm{mean}}=\sigma_y b h\sum_i|y_i|`$, with
-$`y_i=(i-\tfrac12)h-H/2`$; each layer's mode adds $`\sigma_y b h^2/4`$.
+$`y_i=(i-\tfrac12)h-H/2`$. Each layer's mode adds $`\sigma_y b h^2/4`$.
 Relative to $`M_p=\sigma_y bH^2/4`$,
 
 ```math
@@ -885,11 +840,10 @@ Relative to $`M_p=\sigma_y bH^2/4`$,
 ```
 
 The excess is 50%, $`2/9`$ (about 22%) and 25% for two, three and four
-layers. These are analytical values under the stated assumptions, not general
-mesh or impact errors: hardening, skew, combined loading and large rotation
-can change the response.
+layers. These estimates apply only under the stated assumptions. Hardening,
+skew, combined loading and large rotation can change the response.
 
-Implementation: [projected vectors and viscous law](../../imppy/regncontrol/hourglass.py) ·
+**Source** · [Projected vectors and viscous law](../../imppy/regncontrol/hourglass.py) ·
 [Physical implementation](../../imppy/regncontrol/hourglass_physical.py) ·
 [Material implementation](../../imppy/regncontrol/hourglass_material.py)
 
@@ -907,8 +861,8 @@ p_b=\rho_0\left(b_1c\ell t+b_2^2\ell^2|t|t\,\mathbf1_{t\lt 0}\right),
 
 Here $`\sigma_{\min}(F)`$ is the smallest singular stretch. The inputs
 $`b_1,b_2`$ are `regularization.bulk_visc.b1` and
-`regularization.bulk_visc.b2`; the quadratic coefficient is **squared**. The
-reference length shared by both viscosities is
+`regularization.bulk_visc.b2`. The quadratic coefficient is **squared**.
+Both viscosities use the reference length
 $`h_{\mathrm{ref}}=|\det A_0|^{1/3}`$ on the Basix unit cube, prism or
 simplex. For affine HEX8, WEDGE6 and TET4 it equals $`(V_e^0)^{1/3}`$,
 $`(2V_e^0)^{1/3}`$ and $`(6V_e^0)^{1/3}`$, respectively.
@@ -916,9 +870,9 @@ $`(2V_e^0)^{1/3}`$ and $`(6V_e^0)^{1/3}`$, respectively.
 **Work.** Compression gives $`p_b\leq0`$ and a removed-power density
 $`p_bt\geq0`$ per current volume. `viscous_dissip.bulk_viscosity` weights the
 power of each force evaluation by half the preceding and half the following
-interval. At removal, an old-boundary endpoint supplies the closing half when
-it closes the interval; otherwise the removed cells contribute neither that
-force nor its power.
+interval. At removal, only an old-boundary endpoint can supply the closing
+half for the removed cells. Otherwise they contribute neither that force
+nor its power.
 
 The difference from the trapezoidal internal-force work includes the explicit
 viscous lag
@@ -929,18 +883,17 @@ viscous lag
 ```
 
 where $`f_{v,n}`$ has the internal-force sign. This lag enters the work
-residual. Damping and geometric stiffness enter timestep selection; inverse
-floors and a finite rate cap regularize the force and the bound consistently.
+residual. Damping and geometric stiffness enter step selection. Inverse
+floors and a finite rate cap regularize both force and bound.
 
-Implementation: [force](../../imppy/fem/forces.py) ·
-[damping bound](../../imppy/fem/damping.py) · [work account](../../imppy/regncontrol/work.py)
+**Source** · [Force](../../imppy/fem/forces.py) ·
+[Damping bound](../../imppy/fem/damping.py) · [Work account](../../imppy/regncontrol/work.py)
 
 ### Strain-rate viscosity
 
-Strain-rate viscosity is the alternative to bulk viscosity.
-`regularization.strain_rate_viscosity.enable` requires bulk viscosity off and
-`model.irs_order=1` or `2`, and it adds mesh-scaled compression and
-deviatoric viscosity. Using $`D`$, $`t`$ and $`h_{\mathrm{ref}}`$ above, let
+`regularization.strain_rate_viscosity.enable` adds mesh-scaled compression
+and deviatoric viscosity. It requires bulk viscosity off and `model.irs_order`
+set to `1` or `2`. Using $`D`$, $`t`$ and $`h_{\mathrm{ref}}`$ above, let
 $`d=D-tI/3`$ and
 
 ```math
@@ -968,7 +921,7 @@ objective, nonnegative removed-power density
 The right-hand-side stress contribution is $`-\sigma_v \mathrm{cof}(F)`$,
 scaled by activity. The reference power is $`J\mathcal D_v`$ on positive,
 unfloored geometry. With the regularized inverse, its volume weight becomes
-$`\max(J,J_{\mathrm{inv}})`$ for positive $`J`$; `limits.floors.j_inv_min`
+$`\max(J,J_{\mathrm{inv}})`$ for positive $`J`$. `limits.floors.j_inv_min`
 sets $`J_{\mathrm{inv}}`$. Damping and geometric stiffness enter the step
 bounds.
 
@@ -976,24 +929,24 @@ Its share of `numerical_work` uses the left-endpoint power times the interval
 length. A nonnegative continuum power alone does not establish finite-step
 passivity.
 
-Implementation: [force and power](../../imppy/fem/forces.py) ·
+**Source** · [Force and power](../../imppy/fem/forces.py) ·
 [Damping bounds](../../imppy/fem/damping.py) · [Work terms](../../imppy/regncontrol/work.py)
 
 ## Distortion control
 
-Distortion controls resist inversion; they do not replace fracture or
-remeshing. Impulse mode corrects the velocity, while the force barrier and
-the corner penalty add forces, work and timestep contributions.
+Distortion controls resist inversion without modelling fracture or
+remeshing. [Impulse mode](#velocity-projection) corrects velocities. The
+[stretch barrier](#sampled-stretch-force-barrier) and
+[corner penalty](#corner-plane-penalty) add forces, work and step bounds.
 
-The **whole-cell check** still runs with control off, and the
-[removal/retention rules](#cell-removal) govern its exceptions. A successful
-projection alone does not establish a whole-cell pass.
+The [whole-cell check](#element-geometry-measures) runs even with control
+off or after a successful projection. Only the [removal and retention
+rules](#cell-removal) allow exceptions.
 
 ### Velocity projection
 
-The optional `distortion.dc_mode="impulse"` finds the velocity closest to the
-trial velocity, in the mass metric, that satisfies the distortion
-constraints. On the free coordinates it solves
+`distortion.dc_mode="impulse"` finds the feasible velocity closest to the
+trial velocity in the mass metric. On free coordinates it solves
 
 ```math
 \min_v\ \tfrac12(v-v_{\mathrm{trial}})^TM_L(v-v_{\mathrm{trial}})
@@ -1013,11 +966,10 @@ restore every nonlinear endpoint stretch to $`r_{\min}`$.
 `distortion.dc_cell=true` adds whole-cell repair rows when the endpoint check
 requires them.
 
-**Work.** The projection has signed kinetic work. With stationary supports
-and nonpositive targets, zero velocity is feasible, so an exact projection
-cannot increase the kinetic energy relative to the trial velocity. Restoring
-targets, finite solver errors and nonlinear drift need separate checks;
-control work is not automatically physical dissipation.
+**Work.** Projection work can have either sign. With stationary supports
+and nonpositive targets, zero velocity is feasible. An exact projection then
+cannot increase kinetic energy relative to the trial. Check restoring targets,
+solver errors and nonlinear drift before interpreting work as dissipation.
 
 ### Sampled-stretch force barrier
 
@@ -1058,26 +1010,21 @@ b'(\max(d_i,d_f))u_i\otimes v_i.
 Here $`u_i,v_i`$ are the left and right singular vectors. Activity weights
 both the load and the potential.
 
-**What sampling can miss.** Sampling at material points can miss a bad
-corner: the whole-cell check may reject a drift while every sampled stretch
-exceeds `distortion.dc_r_act` and the barrier stays inactive (see the
-[conditions that stop a run](output.md#conditions-that-stop-a-run)).
-
-For example, the trilinear (Q1) map $`x=X`$, $`y=Y`$, $`z=(1-X)Z`$ on the
-reference cube $`[-1,1]^3`$ has $`J=1-X`$. A corner at $`X=1`$ is singular,
-but the minimum stretch at the eight two-point Gauss samples is about 0.359,
-above the default activation of 0.2. The whole-cell check must reject that
-map although the barrier is inactive.
+**What sampling can miss.** Consider the trilinear (Q1) map $`x=X`$, $`y=Y`$,
+$`z=(1-X)Z`$ on $`[-1,1]^3`$. Its determinant $`J=1-X`$ vanishes at corners
+with $`X=1`$. Yet the minimum stretch at the eight two-point Gauss samples
+is about 0.359, above the default `distortion.dc_r_act` of 0.2. The barrier
+stays inactive while the [whole-cell check](output.md#conditions-that-stop-a-run)
+rejects the map.
 
 ### Corner-plane penalty
 
-`distortion.corner_force.enable` adds a corner-to-plane force in impulse
-mode: it resists motion of a cell corner toward the plane through its three
-neighbouring vertices. Let $`n`$ be the reference-oriented current unit
-normal through a corner's three edge-adjacent neighbours, and
+In impulse mode, `distortion.corner_force.enable` resists a corner's approach
+to the plane through its three edge-adjacent neighbours. Let $`n`$ be the
+plane's current unit normal oriented by the reference cell and
 $`L_0=\ell_{\mathrm{dc},e}`$ the minimum distance between distinct reference
-vertices. Here `distortion.dc_r` sets the activation $`r_c\gt 0`$, which is
-distinct from the GP barrier's $`r_{\mathrm{act}}`$. Define
+vertices. Here `distortion.dc_r` sets the activation $`r_c\gt 0`$, distinct
+from the stretch barrier's $`r_{\mathrm{act}}`$. Define
 
 ```math
 g=n\cdot(x_a-x_b)-r_cL_0,\qquad
@@ -1098,8 +1045,8 @@ $`\chi_c=1-\epsilon`$, and
 \end{cases}
 ```
 
-Signed perpendicular-foot barycentric reactions on the plane nodes preserve
-the resultant and the moment. The numerical stiffness is
+Reactions at the plane nodes use signed barycentric weights of the
+perpendicular projection. They preserve resultant and moment. The stiffness is
 
 ```math
 K_e=\beta_{\mathrm{corner}}\,m_{\min,e}
@@ -1108,11 +1055,11 @@ K_e=\beta_{\mathrm{corner}}\,m_{\min,e}
 
 Here $`\beta_{\mathrm{corner}}`$ is `distortion.corner_force.beta`, $`c_e`$
 is the P-wave speed of the element material, and $`m_{\min,e}`$ is the
-smallest initial assembled nodal mass among its vertices, not an isolated
-element contribution. $`K_e`$ is in N/m. Reference corners that are already
-inside their activation plane are excluded.
+smallest initial nodal mass among its vertices after assembly over incident
+elements. $`K_e`$ is in N/m. Reference corners already inside their
+activation plane are excluded.
 
-Implementation: [distortion controls](../../imppy/regncontrol/distortion_control.py) ·
+**Source** · [Distortion controls](../../imppy/regncontrol/distortion_control.py) ·
 [Whole-cell correction](../../imppy/regncontrol/cell_impulse.py) ·
 [Control configuration](configuration_reference.md#distortion)
 
@@ -1128,21 +1075,17 @@ smooth force level,
 ```
 
 Startup sets $`h_{n-1}=0`$ for the initial half-step velocity update.
-Constraint impulses may act before the displacement update. The trial
-configuration and material update must pass their checks before the accepted
-clock advances; output then samples the committed state at its configured cadence.
-[One time step](concepts.md#one-time-step) lists the operations of a step in
-order.
+Constraint impulses may act before the displacement update.
+[Trial checks](concepts.md#one-time-step) precede acceptance and output.
 
-A supported force or mass discontinuity splits the velocity update between the pre-event
-and post-event accelerations. This split requires undamped nodal contact,
-retained orphan inertia (`erosion.orphan_node_treatment="retain"`), and no
-force barrier, corner force, hourglass control or rigid-body runtime; other
-paths do not use it. An undamped geometric deletion without a guaranteed
-positive map uses the
-[joint motion/removal event](#contact-work-at-removal) instead.
+A force or mass discontinuity can split the velocity update between pre-event
+and post-event accelerations. This requires undamped nodal contact and
+retained orphan inertia (`erosion.orphan_node_treatment="retain"`).
+A force barrier, corner force, hourglass control or rigid-body runtime
+precludes the split. Undamped geometric deletion without a guaranteed positive map
+uses the [joint motion/removal event](#contact-work-at-removal).
 
-Implementation: [velocity update and constraints](../../imppy/regncontrol/runtime.py) ·
+**Source** · [Velocity update and constraints](../../imppy/regncontrol/runtime.py) ·
 [Advance implementation](../../imppy/solver.py)
 
 ### Frozen-system step bounds
@@ -1154,8 +1097,8 @@ mass-scaled stiffness eigenvalues [s⁻²]. Live
 active constraints, step changes and accepted events, at their declared time
 levels.
 
-**Contact.** Contact uses a block comparison, not absolute row sums of the
-tangent. For nodal vector blocks $`z_i`$, discrete stiffness $`\mathsf K`$,
+**Contact.** The solver compares nodal blocks without summing absolute
+tangent entries. For nodal vector blocks $`z_i`$, stiffness $`\mathsf K`$,
 symmetric entrywise-nonnegative $`B`$ and $`r_i=\sum_jB_{ij}`$, require
 
 ```math
@@ -1165,25 +1108,23 @@ z^T\mathsf Kz\le\sum_{ij}B_{ij}\lVert z_i\rVert\lVert z_j\rVert
 
 Then each real mass-scaled eigenvalue is bounded by
 $`\max_{i,k\;\mathrm{free}}(r_i/m_{ik})`$, for the diagonal mass $`m_{ik}`$
-of free component $`k`$ at node $`i`$. Pair rows add. Only the terms
-dominated by $`B`$ are covered; they include the entered friction,
-frame-rotation and
-[onset terms](#first-contact-within-an-increment). An undamped nonsymmetric
-tangent with complex eigenvalues admits no stable positive central-difference
-step, and finite comparison rows do not cure it.
+of free component $`k`$ at node $`i`$. Pair rows add. The comparison covers
+only terms dominated by $`B`$, including the assembled friction, frame
+rotation and [onset terms](#first-contact-within-an-increment). Even with
+finite comparison rows, an undamped nonsymmetric tangent with complex
+eigenvalues admits no stable positive central-difference step.
 
-**Estimated rows.** The contact geometric-curvature rows enabled by corner
-force or `time.dt_composite.enable` use finite differences: they are
-estimates, not upper bounds. The corner-force derivative itself is analytic.
+**Estimated rows.** Corner force or `time.dt_composite.enable` activates
+finite-difference estimates of contact curvature. These rows provide no
+guaranteed upper bound. The corner-force derivative itself is analytic.
 
 ### Variable-step scope
 
-A stability result exists for a sequence of varying steps, under narrow
-conditions: fixed positive mass, fixed symmetric positive-semidefinite
-stiffness, a valid fixed comparison bound and no damping. Let $`L`$ be that
-comparison bound and $`\gamma`$ the safety factor `time.cfl_safety`, with
-$`0\lt \gamma\lt 1`$. Starting with $`h_{\mathrm{first}}^2L\leq4\gamma^2`$,
-nonincreasing steps satisfy in exact arithmetic
+Assume fixed positive mass, fixed symmetric positive-semidefinite stiffness,
+a valid fixed comparison bound $`L`$ and no damping. Let $`\gamma`$ be
+`time.cfl_safety` with $`0\lt \gamma\lt 1`$. Starting with
+$`h_{\mathrm{first}}^2L\leq4\gamma^2`$, nonincreasing steps satisfy in exact
+arithmetic
 
 ```math
 H_n\leq\frac{H_0}{1-\gamma^2},\qquad
@@ -1196,95 +1137,86 @@ cumulative amplification ceiling, startup included. Damping, contact
 switching, plasticity, removal and changing operators are outside this
 result, even at constant step.
 
-Implementation: [timestep selection and sequence bounds](../../imppy/regncontrol/stability.py)
+**Source** · [Timestep selection and sequence bounds](../../imppy/regncontrol/stability.py)
 
 ## Work and model diagnostics
 
-Plastic work, strain-energy diagnostics, dissipation, constraint work and
-removed energy have separate accounts. They are sampled at staggered levels:
-displacement and stress use accepted endpoints, and kinetic energy uses the
-staggered half-step velocity. Deferred internal work closes at the next force
-evaluation, and the final interval closes at successful finalization.
+IMPPY tracks plastic work, strain energy, dissipation, constraint work and
+removed energy separately. The [observation times](output.md#observation-times-and-meanings)
+differ by quantity.
 
-The reconstructed total includes the work-split residual, so its agreement
-with an unsplit sum is not an independent conservation check. Assess the
-energy drift, the closed-level work residual and the momentum balance, each
-with its recorded coverage. The
-[output guide](output.md#observation-times-and-meanings) defines the terms
-and the time levels of the rows.
+- Displacement and stress use accepted endpoints.
+- Kinetic energy uses half-step velocities.
+- Deferred internal work closes at the next force evaluation or, for the
+  last interval, at successful finalization.
 
-Implementation: [work account](../../imppy/regncontrol/work.py) ·
+[Energy reconstruction](output.md#energy-reconstruction) includes the
+work-split residual. Agreement with the unsplit sum therefore gives no
+independent conservation check. Assess energy drift, the work residual on
+closed intervals and momentum balance with their recorded coverage.
+
+**Source** · [Work account](../../imppy/regncontrol/work.py) ·
 [Reporting definitions](../../imppy/reporting/diagnostics.py) ·
 [Observation API](../../imppy/solver.py)
 
 ## Model boundaries
 
-Every formulation above leaves something out. These are the limits to keep in
-mind when you design a case and when you read its result.
+Use these limits alongside the [numerical assessments](concepts.md#judging-a-result)
+when interpreting a run.
 
-- **Pressure under strong compression.** Both laws use a fixed bulk modulus,
-  without a shock equation of state. The
-  [pressure continuation](#strength-return-and-pressure) differs by
-  formulation. With zero initial pressure at the reference volume, the
-  default hypo limits avoid the cell-mean clamp; material-hourglass point
-  pressures can still be counted past it. A pressure continuation enters
-  `stability_reasons`, and thermal expansion makes the hypo clamp a stop.
-  Read the pressure reasons and the point-level `model_validity` separately.
+### Material response
 
-- **Thermal evolution.** Heating is adiabatic, from plastic work and damage,
-  with optional reversible expansion. There is no conduction, interfacial
-  heat transfer, latent heat or liquid mechanics, and friction and numerical
-  viscosity do not heat the material.
+- **Strong compression.** Both laws use a fixed bulk modulus without a shock
+  equation of state. [Pressure continuation](#strength-return-and-pressure)
+  enters `stability_reasons`. The [hypoelastic floor](#hypoelastic-mean-stress)
+  has separate rules for cell means, material-hourglass points and thermal
+  expansion. Read these reasons separately from point-level `model_validity`.
+- **Heating.** The [adiabatic update](#thermal-evolution) includes plastic
+  work, damage and optional reversible expansion. It omits conduction,
+  interfacial heat transfer, latent heat, liquid mechanics and heat from
+  friction or numerical viscosity.
+- **Removal.** Collapse, geometric erosion and fold removal can delete
+  unfailed material. First-point damage deletion removes the rest of the
+  cell too. Check the [removed mass, momentum and work](output.md#removed-material-and-projectile-averages)
+  together with the orphan-node treatment, which controls retained inertia.
+
+### Mesh and stabilization
 
 - **Linear tetrahedra.** Near-isochoric plastic flow can lock TET4. Changing
-  `model.irs_order` does not enrich the element, and no scope flag detects
-  locking. Compare with a hexahedral mesh; two tetrahedral meshes alone
-  cannot exclude it.
+  `model.irs_order` leaves interpolation unchanged. No scope flag detects
+  locking. Compare with a hexahedral mesh because two tetrahedral meshes
+  alone cannot rule it out.
+- **Physical hourglass control.** Independent yield limits can
+  [overpredict bending](#physical-mode-bending-estimate). Skew and combined
+  modes affect the response. Modal dissipation leaves temperature, plastic
+  strain and damage unchanged. Compare with standard integration and refine
+  through the thickness. A large hourglass-work share can reflect bending.
+- **Material hourglass control.** In combined plastic states, enhanced modes
+  cannot relax both lateral strains independently. Plane stress is approximate
+  and skew matters. Compare with standard integration.
 
-- **Physical hourglass.** Independent centroid and modal yield limits can
-  overpredict bending resistance; skew and combined modes matter. Modal
-  dissipation does not update temperature, plastic strain or damage. Compare
-  with standard integration and with thickness refinement. A large
-  hourglass-work share alone does not establish an error, because that work
-  also carries bending.
+### Interfaces and contact
 
-- **Material hourglass.** The enhanced modes cannot relax both lateral
-  strains independently in combined plastic states. The plane-stress
-  conditions are approximate, and skew matters. Compare with standard
-  integration.
+- **Bonded assemblies.** Shared plate, flange and shaft nodes enforce an intact
+  bond. One target card covers every region. There is no separate joint or
+  interface failure law.
+- **Nodal contact.** Only constrained nodes act against opposing faces.
+  Face or edge crossings without node entry, projectile-to-projectile contact
+  and target self-contact produce no force. Resolve the contact zone with
+  constrained nodes. [Projection guarantees](#search-and-exposed-boundary-continuation)
+  depend on the search.
+- **Reverse ownership (`plate_slave`).** The search screens nearby target
+  nodes at each step. Projectile nodes can cross target faces. The
+  exposed-boundary proof covers only the stated facet-interior cases and
+  excludes general self-intersection.
+- **Several projectiles.** Instances share shape, material and speed and must
+  remain separate. The monitor averages velocity and displacement and sums
+  work and impulse. The VTK `projectile_instance` field distinguishes instances.
 
-- **Nodal contact.** Only the nodes on the selected constrained surface act
-  against the opposite faces. Face/edge crossings without node entry,
-  projectile-to-projectile contact and target self-contact produce no force.
-  Resolve the contact zone with constrained nodes, and keep projectiles
-  apart. Closest-point guarantees depend on the search; completion does not
-  prove that every projection was guaranteed.
+### Interpreting refinement
 
-- **Reverse ownership (`plate_slave`).** Target nodes are constrained, so
-  projectile nodes can cross target faces. The search screens the target
-  nodes near the projectile at each step. The exposed-boundary proof supports
-  its stated facet-interior cases, not general self-intersection.
-
-- **Bonded assemblies.** Shared plate/flange/shaft nodes enforce an intact
-  bond, with one target card for all target regions. There is no separate
-  joint or interface failure law.
-
-- **Several projectiles.** Shape, material and speed are shared. The monitor
-  velocities and displacements average the projectile population; work and
-  impulse sum it. Use the VTK `projectile_instance` field for individual
-  responses.
-
-- **Removal.** Collapse, geometric and fold removal can delete unfailed
-  material. First-point damage deletion also removes the rest of the cell.
-  The selected orphan-node treatment controls the retained inertia; inspect
-  the removed mass, momentum and work. These are numerical rules, not
-  additional fracture laws.
-
-The [assessment overview](concepts.md#judging-a-result) separates numerical
-checks from calibration and experimental validation. Assess sensitivity to
-mesh, step size, contact penalty and stabilization for the intended case.
-Spatial and temporal refinement answer different questions,
-and two levels do not establish an asymptotic convergence order.
-
-The [output guide](output.md#reading-a-result) defines the measured checks
-and the [conditions that stop a run](output.md#conditions-that-stop-a-run).
+Vary mesh resolution and step size separately to distinguish spatial and
+temporal effects. Two levels cannot establish asymptotic convergence order.
+Also assess sensitivity to contact penalty and stabilization. Use the
+[output guide](output.md#reading-a-result) to check coverage and
+[stopping conditions](output.md#conditions-that-stop-a-run).

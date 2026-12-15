@@ -1,18 +1,22 @@
 # Run a case from Python and transfer bushing loads
 
-Use the Python API to inspect each accepted step or pass loads to another
-model. Coupling is one way. The receiving model has no effect on IMPPY.
+Use a script to [advance one step at a time](#run-a-case-from-a-script)
+or [write histories and fields](#write-histories-and-fields).
+For an assembly, choose how to use the bushing loads.
 
-- [Run a case from a script](#run-a-case-from-a-script) to control the time loop.
-- [Read loads at each step](#read-loads-at-each-step) to use the resultants in your own model.
-- [Send loads to the core live](#send-loads-to-the-core-live) to receive nodal forces and moments in a callback.
-- [Replay a saved history](#replay-a-saved-history) to run the receiver later or use a different time grid.
+| Task                                        | Method                                                        |
+| ------------------------------------------- | ------------------------------------------------------------- |
+| Inspect forces and moments in your own loop | [Record each accepted step](#read-loads-at-each-step)         |
+| Apply loads to a core as IMPPY advances     | [Pass a callback to `transfer`](#send-loads-to-the-core-live) |
+| Run the core later or change its time grid  | [Replay a saved history](#replay-a-saved-history)             |
+
+The coupling is one way. The core response does not affect IMPPY.
 
 ## Run a case from a script
 
-After [installation](../installation.md), save this as `run_case.py` at the
-checkout root. Pass the standard input first and its advanced partner second.
-Keep `prepare_native_runtime` before imports of NumPy, DOLFINx or MPI.
+After [installation](../installation.md), save this script as `run_case.py`
+at the checkout root. Call `prepare_native_runtime` before importing
+NumPy, DOLFINx or MPI.
 
 ```python
 import sys
@@ -57,7 +61,8 @@ with TemporaryDirectory() as folder:
         run(ExplicitSolver(cfg, mesh, fixed_boundary=cfg.clamped_boundaries))
 ```
 
-Try the small serial case in the prepared environment.
+Set the BLAS thread limits before starting Python. Keep them for the
+remaining examples in this shell.
 
 ```sh
 export BLIS_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
@@ -65,25 +70,36 @@ python -B run_case.py demo/imppy/gmsh_dolfiny/plate_projectile.json \
   demo/imppy/gmsh_dolfiny/plate_projectile.advanced.json
 ```
 
-With these inputs, the last line reports 9 accepted steps, `1e-07` seconds
-of simulated time and the kinetic energy in joules. Each `advance(end)`
-takes **one step** toward the absolute end time. `finish()` closes the
-work balance without advancing time.
+The last line reports 9 steps, `1e-07` seconds and the kinetic energy in joules.
+Each `advance(end)` takes one step toward the absolute end time.
+`finish()` closes the work balance without advancing time.
 
-To act after each step, call `solver.observation()` inside the loop just
-after `advance` returns. Displacement is at the endpoint and velocity is
-at the half step. The contact sample has its own `contact_sample_time`.
+To inspect each accepted step, call `solver.observation()` immediately
+after `advance` returns. Displacement is at the endpoint, velocity at
+the half step and contact at `contact_sample_time`.
 
-The script discards the temporary mesh on exit. For MPI, history and
-visualization, use the [complete API example](../../demo/imppy/gmsh_dolfiny/contact_api.py).
-See [execution and error handling](configuration_reference.md#python-api-and-execution-flow)
-for details. Use the command-line driver for the final `run_status.json` assessments.
+## Write histories and fields
+
+The script above discards the temporary mesh. The
+[complete example](../../demo/imppy/gmsh_dolfiny/contact_api.py)
+writes history and VTKHDF files and supports MPI.
+
+```sh
+BLIS_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
+  python -B demo/imppy/gmsh_dolfiny/contact_api.py --output results/api
+```
+
+Use a new directory visible to every rank. In serial, omit `--output` to
+use a temporary directory and print its path. The example installs no signal
+handlers. Use the [command-line driver](running.md) for terminal
+`run_status.json` assessments. See [solver state and error handling](configuration_reference.md#python-api-and-execution-flow)
+for the API details.
 
 ## Read loads at each step
 
-The small plate above has no bushings. Switch to a **serial assembly**
-and replace only `run` in the script. This function prints the first
-bushing's force and moment for each interval.
+The small plate has no bushings. Switch to a serial assembly and replace
+only `run` in the first script. This loop prints the first bushing's force
+and moment for each interval.
 
 ```python
 def run(solver):
@@ -98,10 +114,10 @@ def run(solver):
     solver.finish()
 ```
 
-For a short check of either bushing example, use two CPU slots, keep the
-BLAS settings above and run the [four-bushing assembly](../../demo/imppy/assembly_b32/config_four_flange_33mm.json)
-with its [advanced input](../../demo/imppy/assembly_b32/config_four_flange_33mm.advanced.json).
-This stops after the first step, when the loads are still zero.
+Try the [four-bushing example](../../demo/imppy/assembly_b32/config_four_flange_33mm.json)
+with its [advanced file](../../demo/imppy/assembly_b32/config_four_flange_33mm.advanced.json).
+This short check needs two CPU slots and stops after the first step,
+when the loads are still zero.
 
 ```sh
 pair=demo/imppy/assembly_b32/config_four_flange_33mm
@@ -109,28 +125,28 @@ IMPY_USE_CPP=1 IMPY_THREADS=2 IMPY_TEND=1e-8 \
   python -B run_case.py "$pair.json" "$pair.advanced.json"
 ```
 
-Create the recorder before stepping. Call `record()` once after **every**
-accepted advance. It stores a `LoadIncrement` in memory and returns it.
-Filter by time after recording. A failed advance has no new load.
+Create the recorder before stepping. Call `record()` once after **every
+accepted step**. It stores a `LoadIncrement` and returns it. A failed
+advance supplies no new load. Filter intervals only after recording.
 
-- `load.force` (N) and `load.moment` (N m) have one three-component row per
-  bushing in `geometry.assembly.centers` order. Moments refer to the current
-  centres of mass. Use `load.moment_about(points)` for fixed points in the source frame.
-- `load.time` is the step start. The mean loads act between velocity
-  samples over `[load.lower, load.upper]`. Use `load.impulse` or multiply
-  force by `load.upper - load.lower`. The first interval runs from zero
-  to the first half step. Later intervals span half of each adjacent step.
-- Check `load.removed_mass` before using the loads for intact bushings.
+- **Force and moment.** `load.force` (N) and `load.moment` (N m) have one
+  three-component row per bushing in `geometry.assembly.centers` order.
+  Moments refer to current centres of mass. Use `load.moment_about(points)`
+  for fixed reference points in the source frame.
+- **Time.** `load.time` is the step start. Mean loads act between velocity
+  samples over `[load.lower, load.upper]`. The first interval runs from
+  zero to the first half step. Later intervals span half of each adjacent
+  step. Multiplying force by this duration gives `load.impulse`.
+- **Removal.** Check `load.removed_mass` before assuming intact bushings.
   [Retained inertia](output.md#bushing-load-file) can include detached material.
 
 ## Send loads to the core live
 
-Replace `run` with this function and use the [same assembly command](#read-loads-at-each-step).
-The [transfer helper](../../demo/coupling/live_loads.py) owns the time loop.
-It calls `consume` after recording each step and closes the solver's work
-balance at the end. Here the callback prints the largest force and moment
-magnitudes on a 4 × 4 layout. Put your core calculation inside `consume`
-to use the fields in a solve.
+Replace `run` again and use the [same assembly command](#read-loads-at-each-step).
+The [transfer helper](../../demo/coupling/live_loads.py) advances the solver,
+records each step, calls `consume` and finishes the run. Here `consume`
+prints the peak force and moment on a 4 × 4 layout. Put your core solve
+inside this callback.
 
 ```python
 def run(solver):
@@ -171,7 +187,7 @@ reused on the next step. Copy `force.x.array` and `moment.x.array` if you
 keep their values. Field rows follow the function space's degree-of-freedom
 order, while `load` follows bushing order.
 
-In an [MPI application](../installation.md#mpi-execution), all IMPPY ranks
+In an [MPI application](running.md#mpi-execution), all IMPPY ranks
 call `transfer` together. Only rank zero calls `consume` on the serial
 core layout. Keep IMPPY collective calls such as `solver.observation()`
 outside the callback to avoid a deadlock. If you own the loop, call
@@ -179,10 +195,9 @@ outside the callback to avoid a deadlock. If you own the loop, call
 
 ## Replay a saved history
 
-With the command-line driver, add `--bushing-loads` to an assembly run.
-It writes `bushing_loads.npz` in the output directory. In either Python
-loop, add this call inside `run` after `finish()` or `transfer()` succeeds
-to include the recording status and step count.
+With the driver, add `--bushing-loads` to an assembly run to write
+`bushing_loads.npz` in the output directory. In either script, indent the
+following call inside `run`, after `finish()` or `transfer()` succeeds.
 
 ```python
 recorder.write(
@@ -196,7 +211,7 @@ the file and `resample` to average loads on the receiving time grid.
 Cover the entire recorded interval to preserve the impulses.
 
 Try the [file example](../../demo/coupling/core_from_loads.py) with a
-synthetic pulse. Open `results/core-loads/core_loads.bp` in ParaView.
+synthetic pulse. It writes the fields without solving the core. Open `results/core-loads/core_loads.bp` in ParaView.
 
 ```sh
 python -B -P demo/coupling/core_from_loads.py --output results/core-loads

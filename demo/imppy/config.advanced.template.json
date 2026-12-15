@@ -278,7 +278,7 @@
     },
     "lending": {
       // Waiting ranks lend their CPUs during lending windows.
-      // contact: "off" | "lend"; startup requirements: docs/installation.md#mpi-execution.
+      // contact: "off" | "lend"; startup requirements: docs/imppy/running.md#core-lending.
       "contact": "off",
       // constitutive: "off" | "lend"; needs contact = "lend".
       "constitutive": "off",

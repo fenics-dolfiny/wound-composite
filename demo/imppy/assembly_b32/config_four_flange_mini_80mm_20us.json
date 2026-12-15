@@ -7,7 +7,7 @@
     "Both plate lateral rims use the existing clamped assembly boundary condition. This is a distinct small coupon, with different boundary reflections from the 450 mm assembly.",
     "One normally incident B32APICORE projectile at (0,0), initial tip z=-0.5 mm, speed 854 m/s; the selected plate card also supplies flange and shaft material properties.",
     "The concentric impact refinement composes with the bushing footprint: radius 12.774168 mm at nominal h = 0.5100084 mm. Outer plate target size 4 mm. Four 1-mm layers per plate, four 0.5-mm layers per flange, and 1-mm axial shaft/gap layers.",
-    "Native MPI path; launch with python -m imppy and resources matching the authored profile. The run guide is docs/installation.md#run-a-case. Store results on scratch on scheduled clusters.",
+    "Run with native MPI and core lending. See docs/imppy/running.md#core-lending for CPU requirements. Use scratch storage for cluster results.",
     "Nodal contact, beta 1, zero damping and friction 0.3. Plate damage deletion and plate geometric erosion are enabled; collapsed-cell deletion acts on both bodies, and the automatic projectile-fold rule removes proven-folded projectile cells. Projectile-bushing contact is included; target self-contact is not added."
   ],
   "model": {

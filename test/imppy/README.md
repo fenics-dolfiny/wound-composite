@@ -1,70 +1,38 @@
 # Test coverage and selection
 
-Run the checks from the repository root inside the prepared container.
-See [Joint checks](../../docs/installation.md#joint-checks) for test
-dependencies and CPU requirements. The tests verify installation, model
-activation and numerical consistency. Physical validation requires experimental data.
+For dependencies, CPU allocation and combined coverage, see
+[builds and tests](../../docs/development.md). The IMPPY tests check numerical
+consistency and software behaviour. Physical validation requires measurements.
 
-For the installation and model checks, build the native modules first.
+## Choose a check
 
-```bash
-make native
-make check-install
-make check-install-mpi
-make check-features
-make check-features-mpi
-```
+Run from the checkout root inside the container after installing the
+[test tools](../../docs/development.md#joint-checks) and running `make native`.
 
-Use `make test-core` to check the core and its three demos without an
-IMPPY build. The [API example](../../demo/imppy/gmsh_dolfiny/contact_api.py)
-runs in [the IMPPY driver tests](test_driver.py).
+| Target                                           | What it checks                                                                |
+| ------------------------------------------------ | ----------------------------------------------------------------------------- |
+| `make check-install`                             | Dependencies, native loading, rigid translation and VTKHDF readback           |
+| `make check-install-mpi`                         | Distributed installation, rank placement and startup failures                 |
+| `make check-features`, `make check-features-mpi` | Serial and distributed model paths, removal and recovery                      |
+| `make check-lending`                             | Contact and material work on borrowed CPUs, delay reports and native counters |
 
-For the complete serial maintainer suite, including constitutive comparisons,
-workspace ownership, build tools and worker lifetime:
+Serial and MPI checks skip different cases. Each MPI target runs three
+ranks, each with its own pytest session and caching disabled. Never run
+the whole suite under MPI or add xdist workers to a rank. The build and
+worker tests launch their own subprocesses.
 
-```bash
-make test
-```
-
-`make test` installs both packages, builds IMPPY and runs `test/core` and
-`test/imppy` with pytest-xdist (`pytest -n auto`). pytest-xdist sizes
-`-n auto` from the physical cores of the whole machine, not from a job
-allocation. In a cluster allocation, set the worker count to the CPUs you were
-given, for example
-`PYTEST_XDIST_AUTO_NUM_WORKERS=$SLURM_CPUS_PER_TASK make test`; otherwise the
-workers can exhaust the allocation's memory.
-
-Allow four logical CPUs for tests that explicitly compare native thread counts.
-Keep BLAS threads at one (`BLIS_NUM_THREADS=1`, `OPENBLAS_NUM_THREADS=1`,
-`MKL_NUM_THREADS=1`); the Makefile targets set them. On a cluster, run all
-Python commands on compute nodes. Platform-specific tests and tests requiring
-MPI skip in a serial run.
-
-Do not run the whole suite under MPI: worker-lifetime and build-tool cases
-launch isolated child processes and are intended to run outside an MPI job.
-Use the MPI targets above for distributed features. Under MPI every rank runs
-its own pytest session, so never pass `-n` there; the MPI targets also turn
-off pytest's cache (`-p no:cacheprovider`) so that ranks do not write it at
-the same time. `make check-lending` separately checks contact and constitutive
-core lending with three ranks, one pinned logical CPU each, and passive
-OpenMP waiting. It compares the distributed performance report with live
-native counters after the last constitutive update. Fixed histograms check
-the delay percentiles and the 50-region reporting threshold independently
-of run speed.
-
-For Python statement coverage, use a writable environment with four CPUs available.
+Select a single file or test from the serial suite with pytest.
 
 ```bash
-python -m pip install --group test
-PYTEST_XDIST_AUTO_NUM_WORKERS=4 make coverage COVERAGE_REPORT=coverage.md
+python -B -m pytest test/imppy/test_constitutive_increment.py -v
+python -B -m pytest test/imppy/test_features.py -k test_finite_material_motion -v
 ```
 
-This runs the serial suite first, then the installation, feature and lending
-checks on three Open MPI ranks each. A failed test or missing rank file stops
-the run. After combining all ten data files, the target saves `.coverage`
-and appends a Markdown report to the requested file. Coverage must reach
-95% overall, 95% for `imppy` and 90% for `wound_composite`.
-The report remains available if a threshold check fails.
+Pytest collects functions and `unittest.TestCase` methods and reports
+`subTest` blocks separately. The [driver tests](test_driver.py) also run
+the [Python API example](../../demo/imppy/gmsh_dolfiny/contact_api.py).
+
+## Test files
 
 | Files                                                            | Responsibility                                                                | Entry point                                    |
 | ---------------------------------------------------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------- |
@@ -110,61 +78,37 @@ The report remains available if a threshold check fails.
 | `_mesh_fixture.py`, `_process_fixture.py`, `_feature_support.py` | Mesh fixtures, bounded process readiness and agreed comparisons               | Used by the cases; not independently collected |
 | `conftest.py`                                                    | Kernel selection for contact tests and consistent functional test order       | Loaded by pytest                               |
 
-Select a single file or method with standard pytest selection:
+## What the checks establish
 
-```bash
-python -B -m pytest test/imppy/test_constitutive_increment.py -v
-python -B -m pytest test/imppy/test_features.py -k test_finite_material_motion -v
-```
+- **Contact and rollback.** Two workers and a coordinator transfer loaded
+  pairs in both directions. Ghost nodes must neither supply physical fields
+  nor receive assembled forces. Tests check reply order, exact IDs, failure
+  on one worker and incremental surfaces against a full rebuild. Retrying
+  after publication must restore pairs and release energy once. Each rank
+  records rollback and retry separately in its timing archive.
+- **Damping and time steps.** Tests cover stiffness, reduced mass and wave
+  transit at ordinary and extreme scales. After mass loss, they compare
+  damped and undamped steps and check the rebuilt surface's mass history.
+  Four pairs stay loaded during layer removal. A retry must use the rebuilt
+  damping rows, including after invalid data from one worker.
+- **Geometry and forces.** Tetrahedra, wedges and hexahedra exercise signed
+  and physical volumes, normal extents and layer stiffness at extreme scales,
+  with reversed and degenerate cases. Affine deformation of a unit cube gives
+  known Cauchy and first Piola tractions. Doubling the last tetrahedron's
+  volume exposes missing mass contributions at a batch boundary.
+- **Materials.** Checks track temperature, stored and removed heat as cells
+  become inactive. The strain probe keeps the original reference volume.
+  Validity checks distinguish missing limits from observed crossings.
+- **Distributed solves.** Three ranks split coupled constraints, reject
+  inconsistent shared data and recover analytical velocities and impulses on
+  retry. Lending checks use fixed histograms for delay percentiles and the
+  50-region reporting threshold.
+- **[Bushing loads](_feature_coupling.py).** Tests balance linear and angular
+  impulses across a bonded interface and read the archive with `imppy.loads`.
+  With four ranks, the bonded cells occupy separate workers and contribute
+  mass at shared vertices.
 
-Pytest collects test functions and `unittest.TestCase` classes. It reports
-`subTest` blocks as pytest subtests.
-
-On three ranks, two workers and a coordinator check live contact history
-transfer, rejection, rollback and retry. The transport tests check that
-ghost nodes never supply physical fields or receive assembled forces.
-They also check reply order, exact integer IDs and recovery after a
-single rank fails during a query. The surface tests remove layers of
-a three-cell plate and compare incremental updates with a full rebuild in
-both contact directions. A worker failure after surface publication checks
-that rollback restores transferred pairs and retry releases energy once.
-The tests compare reference and native transfers and check normal and
-tangential energy separately.
-The removal test checks that each rank's timing archive records the rollback
-and retry separately at the same step.
-
-The timestep tests compare damped and undamped contact after mass loss.
-They check the rebuilt surface against its own mass history and retry a
-rejected step after a single worker supplies invalid data.
-Contact checks cover series stiffness, reduced mass and damped timestep
-limits at ordinary and extreme scales, including each material's wave transit
-time. A layered mesh keeps four contact pairs loaded during removal.
-After rollback and retry, the next step must use the rebuilt damping rows.
-Reference geometry checks compare signed and physical volumes, normal
-extents and layer stiffness for tetrahedra, wedges and hexahedra. They
-include extreme scales, reversed orientation and degenerate cells.
-
-Material checks follow the temperature range, stored and removed heat,
-and plastic strain as cells become inactive. The strain probe keeps the
-original reference volume. Validity checks distinguish undeclared limits
-from crossings within the accepted steps.
-
-For the finite element operators, an affine deformation of the unit cube gives
-known tractions for both Cauchy and first Piola stresses. The mass checks
-include a tetrahedral batch whose last cell has twice the volume of the others
-to detect missing rows at a chunk boundary.
-
-The three-rank coarse projection check splits coupled constraints between
-workers. It checks that all ranks reject inconsistent shared data and that
-the retry recovers the analytical velocities and impulses.
-
-The [bushing checks](_feature_coupling.py) compare linear and angular
-impulses across a bonded interface and read the archive with `imppy.loads`.
-Four ranks place the two bonded cells on separate workers in
-the small fixture, exercising mass contributions at shared vertices.
-
-`test_features.py` collects the topic classes once, and `conftest.py` sorts
-their methods by name so ranks follow the same order. New `test_*` methods are
-discovered automatically. Check hexahedral vertex ordering independently
-of the mesh fixture. In the portability tests, initialize DOLFINx before
-creating meshes on MPI subgroups.
+When adding tests, keep collection in `test_features.py`. The plugin in
+`conftest.py` sorts methods by name for consistent rank order. Check
+hexahedral vertex ordering independently of the fixture. Initialize
+DOLFINx before constructing meshes on MPI subgroups in portability tests.
