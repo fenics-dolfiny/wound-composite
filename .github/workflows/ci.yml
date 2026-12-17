@@ -65,10 +65,12 @@ jobs:
       - name: Check MPI runtime
         timeout-minutes: 2
         run: |
+          set +e
           nproc
           taskset -pc $$
           lscpu
           mpirun --version
+          ompi_info --version
           dpkg-query -W 'libopenmpi*' 'libprrte*' 'libpmix*' 'libhwloc*'
           mpirun -n 1 --bind-to none hostname
           mpirun -n 3 --bind-to none --nooversubscribe hostname
