@@ -54,6 +54,8 @@ jobs:
     env:
       PYTHON: python3
       PYTHONFAULTHANDLER: "1"
+      # Use the hosted runner's logical CPUs without oversubscribing them.
+      MPIRUN: mpirun -n 3 --map-by hwthread:HWTCPUS --bind-to hwthread --nooversubscribe
       OMPI_ALLOW_RUN_AS_ROOT: "1"
       OMPI_ALLOW_RUN_AS_ROOT_CONFIRM: "1"
     steps:
