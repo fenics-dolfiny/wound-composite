@@ -14,8 +14,8 @@ to inspect the three-bushing example. Core examples need no IMPPY native build.
 from wound_composite.core.layout.templates import triad
 
 layout = triad()
-print(layout.x)           # one centre per row
-print(layout.cells[0])    # indices of the first string's two bushings
+print(layout.x)  # one centre per row
+print(layout.cells[0])  # indices of the first string's two bushings
 ```
 
 Several strings can connect the same pair of bushings. Their endpoint
