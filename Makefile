@@ -86,13 +86,13 @@ check-install:
 	$(BLAS_ENV) $(PYTEST) test/imppy/test_installation.py
 
 check-install-mpi:
-	$(BLAS_ENV) $(MPI_PYTEST) test/imppy/test_installation.py test/imppy/test_mpi_startup.py
+	$(BLAS_ENV) $(LENDING_ENV) $(MPI_PYTEST) test/imppy/test_installation.py test/imppy/test_mpi_startup.py
 
 check-features:
 	$(BLAS_ENV) $(PYTEST) test/imppy/test_features.py
 
 check-features-mpi:
-	$(BLAS_ENV) $(MPI_PYTEST) test/imppy/test_features.py
+	$(BLAS_ENV) $(LENDING_ENV) $(MPI_PYTEST) test/imppy/test_features.py
 
 check-lending:
 	$(BLAS_ENV) $(LENDING_ENV) $(MPI_PYTEST) test/imppy/test_native_lending.py

@@ -488,8 +488,10 @@ class CouplingFeatureTests(FeatureCase):
                 str(folder / "case.advanced.json"),
             ]
 
+            diagnostics = io.StringIO()
+
             def run(name: str, *extra: str) -> int:
-                with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                with redirect_stdout(diagnostics), redirect_stderr(diagnostics):
                     return driver.main(
                         [
                             *pair,
@@ -504,7 +506,7 @@ class CouplingFeatureTests(FeatureCase):
                         ]
                     )
 
-            self.assertEqual(run("run"), 0)
+            self.assertEqual(run("run"), 0, diagnostics.getvalue())
 
             def verify() -> None:
                 setup = json.loads((folder / "run" / "run_setup.json").read_text())
