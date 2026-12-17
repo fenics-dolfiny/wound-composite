@@ -1,5 +1,5 @@
 .PHONY: all format prettier typos ruff check gitleaks bandit mypy venv install test test-core test-mpi coverage \
-        native check-native check-native-threads check-install check-install-mpi \
+        native check-native check-native-threads check-mpi-runtime check-install check-install-mpi \
         check-features check-features-mpi check-lending
 
 PYTHON ?= python
@@ -62,6 +62,10 @@ check-native:
 
 check-native-threads:
 	$(BLAS_ENV) OMP_WAIT_POLICY=PASSIVE $(PYTHON) -B -m imppy.tools.check_native_threads --threads $(THREADS)
+
+check-mpi-runtime:
+	$(MPIRUN) hostname
+	$(BLAS_ENV) $(MPIRUN) $(MPI_PYTHON) -X faulthandler -m mpi4py.bench helloworld
 
 test: install native
 	$(BLAS_ENV) $(PYTHON) -B -P -m pytest -n auto
