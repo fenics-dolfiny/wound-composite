@@ -44,7 +44,10 @@ jobs:
     name: ⚙️
     needs: [format]
     runs-on: ${{ matrix.os }}
-    container: dolfiny/dolfiny:nightly
+    container:
+      image: dolfiny/dolfiny:nightly
+      # Permit the memory-affinity calls made by the MPI process binder.
+      options: --cap-add SYS_NICE
     strategy:
       fail-fast: false
       matrix:
@@ -55,26 +58,23 @@ jobs:
       PYTHON: python3
       PYTHONFAULTHANDLER: "1"
       # Use the hosted runner's logical CPUs without oversubscribing them.
-      MPIRUN: mpirun -n 3 --map-by hwthread:HWTCPUS --bind-to hwthread --nooversubscribe
+      MPIRUN: mpirun -n 3 --host localhost:4 --map-by hwthread:HWTCPUS --bind-to hwthread --nooversubscribe
       OMPI_ALLOW_RUN_AS_ROOT: "1"
       OMPI_ALLOW_RUN_AS_ROOT_CONFIRM: "1"
     steps:
       - uses: actions/checkout@v6
-      - run: sh container/install-imppy.sh
+      - run: sh container/install-imppy.sh strace
       - run: pip install --group test
       - name: Check MPI runtime
         timeout-minutes: 2
         run: |
-          set +e
           nproc
           taskset -pc $$
-          lscpu
-          mpirun --version
           ompi_info --version
-          dpkg-query -W 'libopenmpi*' 'libprrte*' 'libpmix*' 'libhwloc*'
-          mpirun -n 1 --bind-to none hostname
-          mpirun -n 3 --bind-to none --nooversubscribe hostname
-          make check-mpi-runtime
+          strace -f -qq -e trace=process,sched_setaffinity,mbind,set_mempolicy -o /tmp/mpi-startup.log make check-mpi-runtime || {
+            tail -n 100 /tmp/mpi-startup.log
+            exit 1
+          }
       - if: matrix.os == 'ubuntu-24.04'
         run: make coverage COVERAGE_REPORT="$GITHUB_STEP_SUMMARY"
       - if: matrix.os != 'ubuntu-24.04'
