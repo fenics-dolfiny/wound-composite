@@ -1,0 +1,77 @@
+{
+  "_description": "Bonded 450 x 450 mm two-plate assembly with 25 solid four-flange bushings on a 5 x 5 grid at 100 mm pitch. Core diameter 8 mm; flange diameter 25 mm; overall bushing height 33 mm.",
+  "_units": "All authored lengths are metres.",
+  "_notes": [
+    "Outer bushing centres are 25 mm from each plate edge. The 12.5 mm flange radius leaves 12.5 mm clear distance between each boundary flange and its adjacent plate edge.",
+    "The axial sequence is 2 + 5 + 2 + 15 + 2 + 5 + 2 = 33 mm. Both solid 4 mm plates lie outside the whole bushing and bond to its outer end disks. No plate lies within a flange-pair gap, and the plates have no shaft holes.",
+    "Plate intervals are z=[0,4] and [37,41] mm; bushings span [4,37] mm, giving total assembly height 41 mm. Flanges occupy [4,6], [11,13], [28,30] and [35,37] mm. The full pair gaps [6,11] and [30,35] mm each use five 1 mm shaft layers; the central [13,28] mm shaft uses fifteen 1 mm layers. Shared nodes bond the full outer flange end disks to the plates; there is no bore or added target self-contact.",
+    "The centre grid point contains a bushing. The example projectile and probe are at (50,50) mm, between posts. An impact above a post is also supported: overlapping size requests refine the same physical target.",
+    "The selected plate card supplies plate, flange and shaft properties. This pair sets no execution options, so in serial it runs Python kernels; run it with native MPI (parallel.use_mpi=true or IMPY_USE_MPI=1, at least three ranks), which selects native kernels."
+  ],
+  "geometry": {
+    "target": "assembly",
+    "plate": {
+      "lx": 0.45,
+      "ly": 0.45,
+      "thickness": 0.004
+    },
+    "impact": {
+      "x0": 0.05,
+      "y0": 0.05
+    },
+    "assembly": {
+      "bushing_profile": "four_flange",
+      "plate_seating": "end_faces",
+      "flange_radius": 0.0125,
+      "shaft_radius": 0.004,
+      "flange_thickness": 0.002,
+      "shaft_length": 0.015,
+      "flange_pair_gap": 0.005,
+      "centers": [
+        [-0.2, -0.2],
+        [-0.1, -0.2],
+        [0.0, -0.2],
+        [0.1, -0.2],
+        [0.2, -0.2],
+        [-0.2, -0.1],
+        [-0.1, -0.1],
+        [0.0, -0.1],
+        [0.1, -0.1],
+        [0.2, -0.1],
+        [-0.2, 0.0],
+        [-0.1, 0.0],
+        [0.0, 0.0],
+        [0.1, 0.0],
+        [0.2, 0.0],
+        [-0.2, 0.1],
+        [-0.1, 0.1],
+        [0.0, 0.1],
+        [0.1, 0.1],
+        [0.2, 0.1],
+        [-0.2, 0.2],
+        [-0.1, 0.2],
+        [0.0, 0.2],
+        [0.1, 0.2],
+        [0.2, 0.2]
+      ]
+    }
+  },
+  "mesh": {
+    "plate": {
+      "nz": 4
+    },
+    "assembly": {
+      "nz_flange": 4,
+      "nz_shaft": 15,
+      "nz_pair_clearance": 5,
+      "n_shaft": 10,
+      "n_flange": 17
+    }
+  },
+  "output": {
+    "probe": {
+      "x0": 0.05,
+      "y0": 0.05
+    }
+  }
+}

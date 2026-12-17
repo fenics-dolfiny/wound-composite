@@ -1,0 +1,20 @@
+Bootstrap: docker
+From: dolfiny/dolfiny:nightly
+
+# Build from the repository root on a compute node.
+#   apptainer build --fakeroot imppy-dev.sif container/imppy-dev.def
+
+%files
+    container/install-imppy.sh /opt/install-imppy.sh
+
+%post
+    set -eu
+    # The unprivileged Apptainer builder cannot switch to the _apt user.
+    echo 'APT::Sandbox::User "root";' > /etc/apt/apt.conf.d/99-imppy-build
+    sh /opt/install-imppy.sh
+    rm -f /opt/install-imppy.sh /etc/apt/apt.conf.d/99-imppy-build
+    apt-get clean
+    rm -rf /var/lib/apt/lists/*
+
+%labels
+    org.opencontainers.image.description wound-composite reference image with IMPPY native-build and runtime extras

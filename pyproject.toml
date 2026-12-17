@@ -5,15 +5,19 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "wound_composite"
 version = "0.0.0"
-dependencies = ["numpy"]
+dependencies = ["numpy", "threadpoolctl"]
 requires-python = ">=3.11"
 authors = [
   { name = "Paul T. Kühner", email = "paul.kuehner@uni.lu" },
+  { name = "Camilo A. Suarez Afanador", email = "camilo.suarez@uni.lu" },
   { name = "Michal Habera", email = "michal.habera@uni.lu" },
   { name = "Andreas Zilian", email = "andreas.zilian@uni.lu" }
 ]
-maintainers = [{ name = "Paul T. Kühner", email = "paul.kuehner@uni.lu" }]
-description = ""
+maintainers = [
+  { name = "Paul T. Kühner", email = "paul.kuehner@uni.lu" },
+  { name = "Camilo A. Suarez Afanador", email = "camilo.suarez@uni.lu" }
+]
+description = "Wound composite geometry and explicit finite-element dynamics"
 
 keywords = [""]
 classifiers = [
@@ -25,11 +29,30 @@ classifiers = [
 Repository = "https://github.com/fenics-dolfiny/wound-composite.git"
 "Bug Tracker" = "https://github.com/fenics-dolfiny/wound-composite/issues"
 
-[tool.setuptools]
-packages = [
-  "wound_composite",
-  "wound_composite.core",
-  "wound_composite.core.layout"
+[tool.setuptools.packages.find]
+include = ["wound_composite", "wound_composite.*", "imppy", "imppy.*"]
+namespaces = false
+
+# Distribute source inputs for the selected interpreter's native build.
+# ABI-specific modules and local provenance records stay in the checkout.
+[tool.setuptools.package-data]
+imppy = [
+  "config_*.json",
+  "materials.json",
+  "LICENSE",
+  "COPYING",
+  "NOTICE",
+  "THIRD_PARTY_NOTICES.md",
+  "cpp/*.cmake",
+  "tools/*.sh",
+  "**/CMakeLists.txt",
+  "**/*.cpp",
+  "**/*.h",
+  "**/*.hpp",
+  "**/*.tpp",
+  "regncontrol/cpp/piqp/LICENSE",
+  "regncontrol/cpp/piqp/PROVENANCE.json",
+  "regncontrol/cpp/piqp/include/piqp/sparse/*.txt"
 ]
 
 [tool.ruff]
@@ -69,10 +92,11 @@ show_error_codes = true
 ignore_missing_imports = true
 
 [tool.coverage.run]
-source = ["wound_composite"]
+source = ["wound_composite", "imppy"]
 
 [tool.coverage.report]
-fail_under = 90
+precision = 4
+fail_under = 95
 
 [tool.bandit.assert_used]
 skips = ["test/*"]
@@ -80,4 +104,4 @@ skips = ["test/*"]
 [dependency-groups]
 format = ["typos", "ruff"]
 check = ["bandit", "mypy"]
-test = ["pytest-cov"]
+test = ["pytest>=9", "pytest-cov", "pytest-xdist"]

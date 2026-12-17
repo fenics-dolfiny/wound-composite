@@ -1,0 +1,25 @@
+{
+  "model": {
+    "thermal": {
+      "beta": 1.0,
+      "damage_heat_fraction": 0.0
+    }
+  },
+  "mesh": {
+    "refinement": {
+      "ring_radius_factor": 2.0,
+      "ring_h_factor": 1.4
+    }
+  },
+  "materials": {
+    "bullet_density_scale": 0.999786
+  },
+  "erosion": {
+    "geometric": {
+      "j_min": 0.05
+    }
+  },
+  "distortion": {
+    "dc_cell": false
+  }
+}

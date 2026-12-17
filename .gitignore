@@ -15,3 +15,22 @@ __pycache__/
 
 *.pdf
 *.bp/
+
+# Native modules, build records and run outputs
+/build/
+/venv/
+*.py[cod]
+*.so
+imppy/*/cpp/build_manifest.json
+imppy/*/cpp/build_manifest.json.tmp
+imppy/*/cpp/cpython-*/
+imppy/regncontrol/cpp/_imppy_sparse_coarse_worker
+imppy/regncontrol/cpp/_imppy_limit_exec
+/db_sim_v2_*/
+*.vtkhdf
+*.vtu
+*.pvd
+.DS_Store
+/results/
+/dist/
+*.sif

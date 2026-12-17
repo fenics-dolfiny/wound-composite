@@ -1,0 +1,43 @@
+{
+  "model": {
+    "thermal": {
+      "beta": 1.0,
+      "damage_heat_fraction": 0.0
+    }
+  },
+  "mesh": {
+    "refinement": {
+      "ring_radius_factor": 2.0,
+      "ring_h_factor": 1.4
+    }
+  },
+  "materials": {
+    "bullet_density_scale": 1.0
+  },
+  "erosion": {
+    "geometric": {
+      "j_min": 0.05
+    }
+  },
+  "distortion": {
+    "dc_cell": false
+  },
+  "parallel": {
+    "partition": {
+      "method": "gp",
+      "gp": {
+        "focus_radius": 0.0077,
+        "focus_weight": 4.0
+      }
+    },
+    "contact": {
+      "max_concurrent_messages": 97,
+      "reply_threads": 8
+    },
+    "lending": {
+      "contact": "lend",
+      "min_request_bytes": 8528,
+      "constitutive": "lend"
+    }
+  }
+}

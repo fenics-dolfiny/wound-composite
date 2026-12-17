@@ -1,0 +1,345 @@
+// IMPPY: advanced numerical and execution settings.
+//
+// Same tree as the standard file; a parameter may be set in only one of the two files.
+// Subsections repeat the standard file's path when their switch is there: for example
+// model.thermal.enable is in the standard file and model.thermal.beta here.
+// Order: defaults/presets, input pair, environment, then forced Taylor/MPI values.
+// Values shown are library defaults. Whole-cell correction is off with the default DC mode.
+// Omitted parameters use defaults. See
+// docs/imppy/configuration_index.md#compatibility-and-activation for combinations.
+// Inactive coefficients remain type/range checked. Comments (//) are allowed.
+{
+  "model": {
+    "thermal": {
+      // Read only with model.thermal.enable = true.
+      // Fraction of plastic work converted to heat, in [0, 1].
+      "beta": 1.0,
+      // Separate fraction of released damage energy converted to heat, in [0, 1];
+      // acts only when model.damage is also on.
+      "damage_heat_fraction": 0.0,
+      // Homologous-temperature cap in (0, 1), limiting JC thermal softening (m=0 keeps its factor at 1).
+      // The raw temperature still triggers the melt treatment.
+      "theta_max": 0.99,
+      // At the card's Tmelt: "abort" stops the run | "damage" raises the point's damage (1 with
+      // element deletion, else 0.99). "damage" needs a complete fracture model and enabled damage
+      // on each thermally evolving body (a rigid bullet is exempt). A surrogate without latent
+      // heat or liquid-phase mechanics.
+      "melt_treatment": "abort"
+    }
+  },
+
+  "time": {
+    // Nodal contact step control: null uses the current assembled stiffness and damping rows;
+    // a positive value adds pair and bulk-viscosity wave upper limits.
+    "contact_cfl": null,
+    // Bounded step growth toward the first accepted step, within a fixed-operator energy-norm
+    // bound; false gives nonincreasing steps.
+    "step_growth": true,
+    // Stop if the offered step falls below this fraction of the initial step; never raises a
+    // computed stability bound.
+    "dt_min_factor": 0.01,
+    "plastic_adaptive_dt": {
+      // Limit the next step by the previous maximum equivalent-plastic-strain increment.
+      "enable": false,
+      // Absolute plastic-increment tolerance per step.
+      "tol": 0.001,
+      // Minimum step reduction factor.
+      "reduce_min": 0.05
+    },
+    "dt_composite": {
+      // Heuristic step limit from the smoothed work-split residual; not an error bound.
+      "enable": false,
+      // [J] residual limit; null = 0.8*max(0.02*initial kinetic energy, 0.5 J), a modelling choice.
+      "work_residual_limit": null
+    }
+  },
+
+  "scenario": {
+    "rigid_bullet": {
+      // Applies only with scenario.rigid_bullet.enable=true; a nonzero mass
+      // override without rigid mode is rejected.
+      // [kg] point-mass override; 0 uses the assembled mesh mass.
+      "mass_override": 0.0,
+      // Velocity-level contact arrest of the rigid bullet.
+      "kin_contact": true
+    }
+  },
+
+  "mesh": {
+    "plate": {
+      // Optimize the generated plate surface mesh.
+      "optimize_2d": true
+    },
+    "bullet": {
+      // Structured core size as a fraction of the bullet radius, strictly in (0, 1).
+      "core_fraction": 0.4
+    },
+    "refinement": {
+      // Transition ring around each zone: radius as a multiple of the zone radius (> 0; an
+      // assembly needs > 1) and element size as a multiple of the zone size (> 0).
+      "ring_radius_factor": 1.25,
+      "ring_h_factor": 1.5
+    }
+  },
+
+  "materials": {
+    // Multiplies the bullet card's density at loading (1.0 = card as written), for example to
+    // match a polygonal mesh's volume to a reference mass.
+    "bullet_density_scale": 1.0
+  },
+
+  "contact": {
+    // Engagement grace window in wave transits, >= 0. A separate two-increment jitter allowance
+    // remains at zero.
+    "retention_transits": 3.0,
+    "search": {
+      // Initial plate master surface: true = complete exterior | false = faces at z = 0 only.
+      // Assemblies need true. This selects geometry, not a re-search interval.
+      "surf_all": true,
+      // Forward search-envelope factor, >= 0.
+      "dip_factor_fwd": 2.0,
+      // Reverse-pass centroid seeds, completed by conservative bounds; <= 0 = exhaustive search.
+      // Not a candidate cap.
+      "rev_topk": 8,
+      // Positive relative threshold for face validity and quad routing; changes geometric
+      // eligibility as well as cost.
+      "quad_degeneracy_eps": 1e-6
+    },
+    "friction": {
+      // Tangential spring ratio Kt/Kn, in (0, 1].
+      "penalty_factor": 0.5,
+      // Use the elastic normal spring force in the Coulomb limit; false is rejected with positive
+      // friction and damping.
+      "use_spring_only": true
+    }
+  },
+
+  "erosion": {
+    // Nodes left without surviving mass after a removal: "retain" keeps their last positive
+    // inertia and lets them coast | "freeze" zeroes their mass, inverse mass and velocity.
+    "orphan_node_treatment": "retain",
+    "geometric": {
+      // Read only with erosion.geometric.enable = true.
+      // Pointwise det(J_current)/det(J_reference) removal threshold, strictly in (0, 1) and
+      // above limits.abort.cell_jacobian_min.
+      "j_min": 0.05
+    }
+  },
+
+  "limits": {
+    // Determinant thresholds keep one order:
+    //   floors.j_min <= floors.j_inv_min <= abort.j_gp_abort < floors.j_comp_min
+    //   <= report.validity_j_min <= 1, and 0 < abort.sigma_gp_abort < report.validity_sigma_min <= 1.
+    "floors": {
+      // Used in the arithmetic; counted regularizations, not material limits.
+      // Floor for constitutive volume weights and mean volumes; admissibility floor of the
+      // multiplicative update.
+      "j_min": 1e-6,
+      // Floor on |det F| in the regularized inverse (viscosity rates only).
+      "j_inv_min": 0.01,
+      // Volumetric continuation: hyper continues its potential below it; hypo without thermal
+      // expansion floors the mean logarithmic pressure at K log(Jc)/Jc.
+      "j_comp_min": 0.3
+    },
+    "abort": {
+      // A violation stops the run; erosion.collapse_deletion can stage the element instead for
+      // the two material-point limits.
+      // Per material point: det(F) and minimum singular value.
+      "j_gp_abort": 0.05,
+      "sigma_gp_abort": 0.02,
+      // Element-average det(F) collapse threshold, in (0, 1].
+      "j_abort_min": 1e-10,
+      // Whole-cell pointwise det(J_current)/det(J_reference) margin, in (0, 1].
+      "cell_jacobian_min": 1e-8,
+      // Adaptive subdivision depth for unresolved cells, integer in [0, 8].
+      "cell_jacobian_max_depth": 6
+    },
+    "report": {
+      // Reporting thresholds; of those shown, only energy_closure_tol affects the status; none affects the trajectory.
+      // det(F) and minimum-stretch envelope; crossings do not abort.
+      "validity_j_min": 0.85,
+      "validity_sigma_min": 0.5,
+      // Relative threshold for sampled energy drift and work residuals (run_status.energy).
+      "energy_closure_tol": 0.015,
+      // Fresh-onset contact depth as a fraction of h_contact, in (0, 1): drives
+      // the CONTACT_ONSET_DEPTH_EXCEEDED reporting flag and the penetration warning counts.
+      "pen_target_fraction": 0.1
+    }
+  },
+
+  "distortion": {
+    // Stretch barrier: asymptote dc_r, activation dc_r_act, distance floor dc_d_floor, with
+    // 0 <= dc_r < dc_r_act <= 1 and 0 < dc_d_floor < dc_r_act - dc_r (checked even with DC off).
+    // With corner_force in impulse mode, dc_r also sets the corner activation distance and must be > 0.
+    "dc_r": 0.1,
+    "dc_r_act": 0.2,
+    "dc_d_floor": 0.005,
+    // Optional adaptive whole-cell impulse correction; disabled by default.
+    // Requires dc_mode = "impulse". The whole-cell check applies regardless.
+    // Does not enable damage or deletion. Signed work is added to distortion_control_work.
+    // A kinetic-energy gain by a non-restoring application, or an accumulated gain above
+    // 1e-6 of the initial kinetic energy, raises DC_IMPULSE_KE_INJECTION.
+    "dc_cell": false,
+    "impulse": {
+      // Include corner stretch rows.
+      "corner": true,
+      "speed": {
+        // Optional execution switches of the native impulse solve
+        // (docs/imppy/configuration_reference.md#changing-safeguards-deliberately); scan_prefilter and
+        // fast_rows' factor reuse act with dc_cell and corner on.
+        // Reuse unchanged corner factors; under MPI, fuse the rank reductions of every
+        // impulse application.
+        "fast_rows": false,
+        // Skip corners that the start screen shows row-free, under a stated SVD rounding bound.
+        "scan_prefilter": false,
+        // Defer nonfinal colour-completion rejection to the next collective prepare.
+        "colour_deferred_completion": false,
+        // Reuse one bounded native coarse proposer per process (not its factorization).
+        "coarse_persistent_worker": false
+      }
+    },
+    "corner_force": {
+      // Read only with distortion.corner_force.enable = true.
+      // Impulse-mode supplement: positive stiffness multiplier (default 1/0.96^2 - 1, a
+      // nominal 4 % step reduction); 4*beta must be finite.
+      "beta": 0.08506944444444464
+    }
+  },
+
+  "regularization": {
+    "bulk_visc": {
+      // Read only with regularization.bulk_visc.enable = true.
+      // Linear coefficient (compression and expansion), >= 0.
+      "b1": 0.06,
+      // Quadratic coefficient, >= 0; its square multiplies the compression-only term.
+      "b2": 1.2
+    },
+    "strain_rate_viscosity": {
+      // Mesh-scaled strain-rate viscosity in compression and deviatoric flow, including uniform
+      // shear; distinct from hourglass control. An alternative to bulk viscosity: needs
+      // regularization.bulk_visc.enable = false and model.irs_order = 1 or 2. Its dissipation is
+      // reported as strain_rate_viscosity_work_share, a share of numerical_work.
+      "enable": false,
+      // Nonnegative dimensionless compression and deviatoric coefficients.
+      "c1": 0.3,
+      "c2": 0.8
+    }
+  },
+
+  "output": {
+    // Console detail level: "standard" (default) or "full".
+    // Full includes monitor explanations and detailed contact-surface setup.
+    // The final status JSON is printed only in full mode; run_status.json is always written.
+    // Full also writes effective_config.json and energy_channels.txt.
+    // Both modes keep the complete config in run_setup.json and energy totals in impact_monitor.txt.
+    // Standard monitor columns: observation_inc,time,kinetic_energy,internal_work,strain_energy,plast_work,friction_dissip,viscous_dissip,numerical_work,max_penetration,max_eff_von_mises_stress,max_eqv_plast_strain,projectile_mean_vel_z.
+    // Full retains all monitor columns and enabled thermal/hourglass/diagnostic extensions.
+    "console": "standard",
+    // Write plastic_cells_rank<R>.npz at the end: committed plastic work and cell data per rank.
+    "plastic_cells": false,
+    "vtk": {
+      // Read only with output.vtk.enable = true.
+      // Rank 0 writes each step on an I/O thread while the run continues.
+      "asynchronous": false,
+      // Deflate level 0..9 per field and step; 0 = uncompressed. Values stay exact.
+      "gzip": 4
+    }
+  },
+
+  "execution": {
+    // OpenMP wait policy, applied before native imports: "auto" (passive under MPI, inherited in
+    // serial) | "active" | "passive" | "inherit". OMP_WAIT_POLICY=ACTIVE/PASSIVE overrides it.
+    "omp_wait_policy": "auto",
+    "gc": {
+      // Python cyclic garbage collection while stepping: "freeze" (collect and freeze after
+      // setup) | "none" (Python defaults) | "freeze_periodic" (also collect every refreeze_steps).
+      "mode": "freeze",
+      // freeze_periodic requires a positive interval chosen from short runs' peak memory per rank;
+      // other modes require null.
+      "refreeze_steps": null
+    }
+  },
+
+  "parallel": {
+    // MPI execution tuning. Values are still validated in serial; contact
+    // teams/lending are inactive there, while constitutive lending is rejected.
+    "contact": {
+      // Maximum slave points per peer query (transport memory and latency, not contact physics).
+      "query_batch": 1024,
+      // Maximum concurrent peer packets per search phase and direction.
+      "max_concurrent_messages": 8,
+      // Work-balance check interval in contact calls; 0 keeps fixed task owners.
+      "balance_interval": 1,
+      // Native nodal reply-team size. Ordinary teams must fit the node's available CPU capacity on all platforms.
+      // Linux/native Windows can instead use core lending (2..256 threads); an explicit idle-core pool is optional.
+      // Small contact patches can slow with larger teams;
+      // compare short-run loop times (docs/imppy/configuration_reference.md#parallel).
+      "reply_threads": 1
+    },
+    "lending": {
+      // Waiting ranks lend their CPUs during lending windows.
+      // contact: "off" | "lend"; startup requirements: docs/imppy/running.md#core-lending.
+      "contact": "off",
+      // constitutive: "off" | "lend"; needs contact = "lend".
+      "constitutive": "off",
+      // Minimum incoming request bytes for a window to request workers; 0 = unset (rejected with
+      // lending). Choose it by comparing short-run loop times
+      // (docs/imppy/configuration_reference.md#execution-and-cost).
+      "min_request_bytes": 0
+    },
+    "partition": {
+      // Start-up partitioner: "dolfinx" (default graph partitioner) | "gp" (reference Gauss-point
+      // work weights).
+      "method": "dolfinx",
+      "gp": {
+        // Applies with method="gp". Nondefault graph/cost settings without
+        // that partitioner can be rejected; see docs/imppy/configuration_index.md.
+        // Dual-graph edge weights: "unit" | "shared_vertices" (an interface proxy).
+        "edges": "unit",
+        // [m] radius around each impact centre where plate cells weigh focus_weight; 0 = off.
+        "focus_radius": 0.0,
+        // Cost factors >= 1 for focus-zone plate cells and for bullet cells.
+        "focus_weight": 1.0,
+        "bullet_weight": 1.0,
+        // [m] weight only this length behind the bullet tip; 0 = whole bullet. Positive values
+        // need bullet_weight > 1.
+        "bullet_front": 0.0,
+        // Optional balance constraints (method="gp"), comma-separated from: projectile, contact_faces,
+        // impact_zone. Empty = one work constraint. Needs both cost factors equal to 1.
+        "classes": ""
+      }
+    }
+  },
+
+  "solvers": {
+    // Projected Gauss-Seidel solves: distortion-control impulses (dc) and rigid-bullet contact
+    // (kin). Shared by both: relative KKT tolerance and forward-error safety factor (>= 1).
+    "rtol": 1e-10,
+    "fe_factor": 8.0,
+    "dc": {
+      // Sweep limit per adaptive pass, integer in [1, 10000]; exhaustion rejects the step.
+      "max_sweeps": 100,
+      // SOR factor in (0, 2); a nonunit factor not converged halfway restarts with 1.
+      "relaxation": 1.0,
+      // Absolute bounds: singular-stretch increment and whole-cell determinant-ratio increment.
+      "stretch_atol": 1e-12,
+      "jacobian_atol": 1e-12,
+      // Whole-cell (distortion.dc_cell) active-set expansions, integer in [1, 100].
+      "cell_max_passes": 16
+    },
+    "kin": {
+      // Sweep limit, integer in [1, 10000]; exhaustion rejects the step.
+      "max_sweeps": 100,
+      // Gap tolerance as a fraction of the handover depth.
+      "gap_rel": 1e-9,
+      // Scale-relative inertia conditioning bound, > 0.
+      "i_cond_rel": 1e-12
+    }
+  },
+
+  "debug": {
+    // Allocate six elastic and six plastic diagnostic strain components per material point;
+    // analysis only (no effect on stress, forces or time step).
+    "store_strain_tensors": false
+  }
+}

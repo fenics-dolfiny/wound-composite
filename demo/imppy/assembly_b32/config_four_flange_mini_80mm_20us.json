@@ -1,0 +1,141 @@
+{
+  "_description": "20-us centered 854 m/s B32-core impact on a bonded mini sandwich: two 80 x 80 x 4 mm Al2024-T3 plates and one central solid four-flange bushing.",
+  "_units": "Authored lengths are metres; time is seconds.",
+  "_notes": [
+    "One solid 8 mm diameter core, four 25 mm diameter / 2 mm thick flanges; axial sequence 2+5+2+15+2+5+2=33 mm.",
+    "Solid plates occupy z=[0,4] and [37,41] mm and bond to the complete outer flange end disks. Bushing spans z=[4,37] mm. No plate is between flanges and no plate has a shaft hole.",
+    "Both plate lateral rims use the existing clamped assembly boundary condition. This is a distinct small coupon, with different boundary reflections from the 450 mm assembly.",
+    "One normally incident B32APICORE projectile at (0,0), initial tip z=-0.5 mm, speed 854 m/s; the selected plate card also supplies flange and shaft material properties.",
+    "The concentric impact refinement composes with the bushing footprint: radius 12.774168 mm at nominal h = 0.5100084 mm. Outer plate target size 4 mm. Four 1-mm layers per plate, four 0.5-mm layers per flange, and 1-mm axial shaft/gap layers.",
+    "Run with native MPI and core lending. See docs/imppy/running.md#core-lending for CPU requirements. Use scratch storage for cluster results.",
+    "Nodal contact, beta 1, zero damping and friction 0.3. Plate damage deletion and plate geometric erosion are enabled; collapsed-cell deletion acts on both bodies, and the automatic projectile-fold rule removes proven-folded projectile cells. Projectile-bushing contact is included; target self-contact is not added."
+  ],
+  "model": {
+    "irs_order": 1,
+    "thermal": {
+      "enable": false,
+      "dilatation": false
+    },
+    "damage": {
+      "enable": true,
+      "bullet": false
+    }
+  },
+  "time": {
+    "t_end": 2e-5
+  },
+  "scenario": {
+    "v_bullet": 854.0
+  },
+  "geometry": {
+    "target": "assembly",
+    "plate": {
+      "lx": 0.08,
+      "ly": 0.08,
+      "thickness": 0.004
+    },
+    "bullet": {
+      "preset": "b32core",
+      "radius": 0.00396,
+      "tip_radius": 0.000325,
+      "nose_length": 0.0158,
+      "length": 0.0212
+    },
+    "impact": {
+      "tip_z": -0.0005,
+      "x0": 0.0,
+      "y0": 0.0,
+      "tilt_deg": 0.0,
+      "bullets": null
+    },
+    "assembly": {
+      "bushing_profile": "four_flange",
+      "flange_radius": 0.0125,
+      "shaft_radius": 0.004,
+      "flange_thickness": 0.002,
+      "shaft_length": 0.015,
+      "flange_pair_gap": 0.005,
+      "centers": [[0.0, 0.0]],
+      "plate_seating": "end_faces"
+    }
+  },
+  "mesh": {
+    "bullet": {
+      "ntheta": 52,
+      "nr": 6,
+      "nz_cyl": 21,
+      "nz_nose": 30
+    },
+    "refinement": {
+      "zones": [
+        {
+          "x": 0.0,
+          "y": 0.0,
+          "r_factor": 3.2258,
+          "h_factor": 0.12879
+        }
+      ]
+    },
+    "plate": {
+      "h_outer_factor": 1.0,
+      "nz": 4
+    },
+    "assembly": {
+      "nz_flange": 4,
+      "nz_shaft": 15,
+      "nz_pair_clearance": 5,
+      "n_shaft": 10,
+      "n_flange": 17
+    }
+  },
+  "materials": {
+    "plate": "AL2024-T3",
+    "bullet": "B32APICORE"
+  },
+  "contact": {
+    "friction": {
+      "mu": 0.3
+    },
+    "kn_beta": 1.0,
+    "role": "bullet_slave",
+    "damping_ratio": 0.0
+  },
+  "erosion": {
+    "element_deletion": {
+      "enable": true,
+      "min_failed_points": 1
+    },
+    "collapse_deletion": {
+      "enable": true
+    },
+    "geometric": {
+      "enable": true
+    }
+  },
+  "distortion": {
+    "dc_mode": "off",
+    "corner_force": {
+      "enable": false
+    }
+  },
+  "regularization": {
+    "hourglass_control": "off"
+  },
+  "output": {
+    "probe": {
+      "x0": 0.0,
+      "y0": 0.0
+    },
+    "vtk": {
+      "enable": true
+    },
+    "mon_every": 130
+  },
+  "execution": {
+    "threads": 1,
+    "use_cpp": true
+  },
+  "parallel": {
+    "use_mpi": true
+  }
+}

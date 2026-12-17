@@ -1,0 +1,341 @@
+{
+  "_README": "IMPPY material cards; SI units. Complete cited parameter sets must retain their fitting conventions. jc_strength.rate_law explicitly selects the supported johnson-cook-1983-clamped logarithmic law; other strength laws are refused. eqp_calibration_max is the provenance of the fitted plastic-strain range -- a positive finite value, or \"unknown\" where the source states none -- with eqp_calibration_source naming the source; it flags, it never caps hardening; with \"unknown\" there is no assessable plastic-strain validity limit; eqp_hardening_cap changes the flow curve. Unknown card/block keys are refused (underscore-prefixed comments are allowed). Damage needs both jc_damage and damage_evolution; complete means both records are present. Default WELDOX460E has no evolution record: enabling plate damage also requires model.damage.bullet=false or another projectile card. No missing calibration is invented. See docs/imppy/configuration_reference.md#add-or-select-a-material-card, docs/imppy/output.md#model-validity-boundary and docs/imppy/theory.md#damage-and-material-removal.",
+  "plates": {
+    "ABQREF-AL": {
+      "source": "Abaqus aluminium reference-deck constants: density 2800 kg/m^3, E=7e10 Pa, nu=0.33; Johnson-Cook A=3.241e8 Pa, B=1.138e8 Pa, n=0.42, m=0. Rate-independent and athermal; these deck inputs do not establish a material calibration.",
+      "eqp_calibration_max": "unknown",
+      "eqp_calibration_source": "the aluminium reference input deck (not distributed) states no fitted plastic-strain range; an input deck is not a material calibration",
+      "E": 70000000000.0,
+      "nu": 0.33,
+      "rho": 2800.0,
+      "jc_strength": {
+        "A": 324100000.0,
+        "B": 113800000.0,
+        "n": 0.42,
+        "C": 0.0,
+        "m": 0.0,
+        "epsdot0": 1.0,
+        "rate_law": "johnson-cook-1983-clamped"
+      },
+      "jc_damage": null,
+      "no_fracture_model": "pure-plastic Abaqus reference deck: no damage by construction",
+      "eqp_hardening_cap": null,
+      "thermal": {
+        "Tmelt": 933.0,
+        "Troom": 293.0,
+        "Cp": 900.0,
+        "alpha": 2.32e-5,
+        "alpha_status": "declared-proxy",
+        "alpha_source": "Nominal aluminium-class secant expansion proxy, 23.2e-6/K. Not in this card's cited calibration or Abaqus deck; constant with temperature, Level 2 only."
+      },
+      "notes": "Card reproducing the aluminium constants of a reference input deck. The thermal strength factor is inactive (m=0) and no damage law is defined. With eqp_hardening_cap=null, the power-law hardening is extrapolated without a global saturation cap."
+    },
+    "AL2024-T3": {
+      "source": "Lesuer (2000), FAA report DOT/FAA/AR-00/25, DOI 10.2172/11977, Tables 7-8",
+      "eqp_calibration_max": "unknown",
+      "eqp_calibration_source": "no fitted plastic-strain range recorded from Lesuer (2000), DOT/FAA/AR-00/25, Tables 7-8; to be read from the source, never guessed",
+      "E": 73000000000.0,
+      "nu": 0.33,
+      "rho": 2770.0,
+      "jc_strength": {
+        "A": 369000000.0,
+        "B": 684000000.0,
+        "n": 0.73,
+        "C": 0.0083,
+        "m": 1.7,
+        "epsdot0": 1.0,
+        "rate_law": "johnson-cook-1983-clamped"
+      },
+      "jc_damage": {
+        "D1": 0.13,
+        "D2": 0.13,
+        "D3": -1.5,
+        "D4": 0.011,
+        "D5": 0.0,
+        "epsdot0": 1.0,
+        "convention": "johnson-cook-1985",
+        "rate_law": "johnson-cook-1985-raw",
+        "source": "Lesuer (2000), DOT/FAA/AR-00/25, Tables 7-8 -- the same report as the strength set; D3 written in the original Johnson-Cook form (negative)",
+        "domain": "not restated by this card: the report's tension and torsion tests at room temperature; consult the source before extrapolating in triaxiality or rate"
+      },
+      "damage_evolution": {
+        "law": "exponential-energy",
+        "G_f": 15800.0,
+        "status": "derived-proxy",
+        "source": "Derived, not a softening calibration: G_IC = K_IC^2 (1 - nu^2) / E with K_IC = 36 MPa sqrt(m) -- 2024-T351 plate, L-T orientation, plane strain, from the NIST/ASM compilation 'Selecting Aluminum Alloys to Resist Failure by Fracture Mechanisms' (materialsdata.nist.gov/bitstream/handle/11115/169) -- and this card's E = 73 GPa, nu = 0.33: 1.582e4 J/m^2, written to three digits. The plane-strain critical energy release rate of the T351 plate stands in for the softening fracture energy of the T3 sheet until a calibrated softening G_f is supplied; thin-sheet K_c is larger, so this is a lower bound.",
+        "applicability": "opening-mode ductile fracture at room temperature, the athermal model; per unit crack area with h_e = V_0^(1/3) as the element's characteristic length"
+      },
+      "thermal": {
+        "Tmelt": 775.0,
+        "Troom": 293.0,
+        "Cp": 875.0,
+        "alpha": 2.32e-5,
+        "alpha_status": "declared-proxy",
+        "alpha_source": "Nominal aluminium-class secant expansion proxy, 23.2e-6/K. Not in this card's cited calibration; constant with temperature, Level 2 only."
+      },
+      "notes": "Aluminium card with cited strength and damage-initiation parameters. The fracture-energy evolution uses the derived proxy above."
+    },
+    "ARMOX500T": {
+      "source": "Senthil PhD thesis (IIT Roorkee, 2015), Table 2.7 (primary, read verbatim); peer-reviewed: Iqbal, Senthil, Sharma, Gupta, Int. J. Impact Eng. 96 (2016) 146-164, DOI 10.1016/j.ijimpeng.2016.05.017",
+      "eqp_calibration_max": "unknown",
+      "eqp_calibration_source": "Senthil (2015) / Iqbal et al. (2016), as recorded on this card, state the rate (6e-4..1000 1/s), temperature (100-900 degC) and triaxiality (0.67-1.95) ranges of the calibration and no plastic-strain range",
+      "E": 201000000000.0,
+      "nu": 0.33,
+      "rho": 7850.0,
+      "jc_strength": {
+        "A": 1372480000.0,
+        "B": 835020000.0,
+        "n": 0.247,
+        "C": 0.061,
+        "m": 0.84,
+        "epsdot0": 1.0,
+        "rate_law": "johnson-cook-1983-clamped"
+      },
+      "jc_damage": {
+        "D1": 0.04289,
+        "D2": 2.1521,
+        "D3": -2.7575,
+        "D4": -0.0066,
+        "D5": 0.86,
+        "epsdot0": 1.0,
+        "convention": "johnson-cook-1985",
+        "rate_law": "johnson-cook-1985-raw",
+        "source": "Senthil PhD thesis (IIT Roorkee, 2015), Table 2.7, read verbatim; peer-reviewed in Iqbal, Senthil, Sharma, Gupta, Int. J. Impact Eng. 96 (2016) 146-164",
+        "domain": "6e-4..1000 1/s, 100-900 degC, triaxiality 0.67-1.95 (the calibration range the source states)"
+      },
+      "damage_evolution": {
+        "law": "exponential-energy",
+        "G_f": 30200.0,
+        "status": "derived-proxy",
+        "source": "Derived, not a softening calibration: G_IC = K_IC^2 (1 - nu^2) / E with K_IC = 14.6 sqrt(CVN) = 82.6 MPa sqrt(m) -- the Sailors-Corten (1972) Charpy V-notch correlation in SI units (MPa sqrt(m), J) applied to SSAB's guaranteed minimum impact energy for Armox 500T, 32 J at -40 degC (3-80 mm plate; ssab.com Armox 500T product data) -- and this card's E = 201 GPa, nu = 0.33: 3.024e4 J/m^2, written to three digits. A transition-region correlation applied to the -40 degC minimum, so a lower-bound estimate of the room-temperature plane-strain value; no measured K_IC or J_IC for this grade was found. Placeholder until a calibrated softening G_f is supplied.",
+        "applicability": "opening-mode ductile fracture at room temperature, the athermal model; per unit crack area with h_e = V_0^(1/3) as the element's characteristic length"
+      },
+      "thermal": {
+        "Tmelt": 1800.0,
+        "Troom": 293.0,
+        "Cp": 450.0,
+        "alpha": 1.17e-5,
+        "alpha_status": "declared-proxy",
+        "alpha_source": "Nominal steel-class secant expansion proxy, 11.7e-6/K. Not in this card's cited calibration; constant with temperature, Level 2 only."
+      },
+      "notes": "Published JC strength and damage-initiation calibration; the damage-evolution energy is a DERIVED PROXY (G_f = 30.2 kJ/m^2 from a Charpy correlation, see damage_evolution.source); replace it with a measured G_f when one is available. Literature ballistic validation (8 mm plate vs 7.62 API, 10 mm vs 12.7 API at ~830 m/s). Calibration: 6e-4..1000 1/s, 100-900 degC, triaxiality 0.67-1.95. Cp from SSAB nominal (Nilsson FOI-R--1068--SE). Do NOT mix with the Nilsson or Zochowski sets."
+    },
+    "ARMOX500T-ABQDECK": {
+      "source": "Armox material function of a reference input deck: density 7850 kg/m^3, E=2.01e11 Pa, nu=0.33; Johnson-Cook A=1.37248e9 Pa, B=8.35e8 Pa, n=0.247, m=0.84, Tmelt=1800 K, Troom=293 K, C=0.061 and epsdot0=1/s. Damage input d1-d5: 0.04289, 2.1521, -2.7575, -0.0066, 0.86 with exponential evolution energy 30200 J/m^2. The stored damage convention reproduces that deck function; thermal properties not supplied by the deck use the ARMOX500T card.",
+      "eqp_calibration_max": "unknown",
+      "eqp_calibration_source": "the Armox comparison input deck (not distributed) states no fitted plastic-strain range",
+      "E": 201000000000.0,
+      "nu": 0.33,
+      "rho": 7850.0,
+      "jc_strength": {
+        "A": 1372480000.0,
+        "B": 835000000.0,
+        "n": 0.247,
+        "C": 0.061,
+        "m": 0.84,
+        "epsdot0": 1.0,
+        "rate_law": "johnson-cook-1983-clamped"
+      },
+      "jc_damage": {
+        "D1": 0.04289,
+        "D2": 2.1521,
+        "D3": 2.7575,
+        "D4": -0.0066,
+        "D5": 0.86,
+        "epsdot0": 1.0,
+        "convention": "johnson-cook-1985",
+        "rate_law": "johnson-cook-1985-raw",
+        "source": "Abaqus input-deck damage function: exp(-d3*eta) with input d3=-2.7575 becomes exp(+2.7575*eta), so this card stores D3=+2.7575 in the Johnson-Cook 1985 convention. This reproduces the deck function; the ARMOX500T calibration instead stores D3=-2.7575. The rate factor uses the unclamped d4*ln(edot/epsdot0).",
+        "domain": "none of its own: the deck's input as written"
+      },
+      "damage_evolution": {
+        "law": "exponential-energy",
+        "G_f": 30200.0,
+        "status": "derived-proxy",
+        "source": "Derived, not a softening calibration: G_IC = K_IC^2 (1 - nu^2) / E with K_IC = 14.6 sqrt(CVN) = 82.6 MPa sqrt(m) -- the Sailors-Corten (1972) Charpy V-notch correlation in SI units (MPa sqrt(m), J) applied to SSAB's guaranteed minimum impact energy for Armox 500T, 32 J at -40 degC (3-80 mm plate; ssab.com Armox 500T product data) -- and this card's E = 201 GPa, nu = 0.33: 3.024e4 J/m^2, written to three digits. A transition-region correlation applied to the -40 degC minimum, so a lower-bound estimate of the room-temperature plane-strain value; no measured K_IC or J_IC for this grade was found. Placeholder until a calibrated softening G_f is supplied.",
+        "applicability": "opening-mode ductile fracture at room temperature, the athermal model; per unit crack area with h_e = V_0^(1/3) as the element's characteristic length"
+      },
+      "thermal": {
+        "Tmelt": 1800.0,
+        "Troom": 293.0,
+        "Cp": 450.0,
+        "alpha": 1.17e-5,
+        "alpha_status": "declared-proxy",
+        "alpha_source": "Nominal steel-class secant expansion proxy, 11.7e-6/K. Not in this card's cited calibration; constant with temperature, Level 2 only."
+      },
+      "notes": "Card reproducing the material function of a reference Armox input deck. Its D3 convention makes the failure strain grow with tensile triaxiality, as in that deck."
+    },
+    "TAYLOR_PLATE": {
+      "source": "Taylor-bar elastic anvil (IMPY_TAYLOR). E, nu and rho represent generic structural steel. Taylor mode explicitly excludes plate plastic flow. The stored Johnson-Cook entries are reference data, not the mechanism enforcing elastic anvil response.",
+      "eqp_calibration_max": "unknown",
+      "eqp_calibration_source": "Taylor mode excludes anvil plastic flow; the stored Johnson-Cook entries carry no declared strain-calibration range",
+      "E": 210000000000.0,
+      "nu": 0.3,
+      "rho": 7850.0,
+      "jc_strength": {
+        "A": 2000000000.0,
+        "B": 684000000.0,
+        "n": 0.73,
+        "C": 0.0083,
+        "m": 1.7,
+        "epsdot0": 1.0,
+        "rate_law": "johnson-cook-1983-clamped"
+      },
+      "jc_damage": null,
+      "no_fracture_model": "synthetic elastic anvil of the Taylor cross-check: damage inapplicable, it never yields by construction",
+      "thermal": {
+        "Tmelt": 775.0,
+        "Troom": 293.0,
+        "Cp": 875.0,
+        "alpha": 1.17e-5,
+        "alpha_status": "declared-proxy",
+        "alpha_source": "Nominal steel-class secant expansion proxy, 11.7e-6/K. Synthetic steel anvil; no physical thermal calibration, Level 2 only."
+      },
+      "notes": "Elastic anvil for Taylor-bar impact. Taylor mode clamps its struck face and sides and excludes anvil plastic flow. Check the wall condition from displacement and velocity; bar shortening depends on the selected bar geometry, material, mesh and observation time."
+    }
+  },
+  "bullets": {
+    "B32APICORE": {
+      "source": "Kilic, Bedir, Erdik, Ekici, Tasdemirci, Guden (2014), Mater. Des. 63 427-438, DOI 10.1016/j.matdes.2014.06.030, Table 2 (bullet core, attributed to Kilic & Ekici 2013, DOI 10.1016/j.matdes.2012.07.045); read verbatim from primary full text",
+      "eqp_calibration_max": "unknown",
+      "eqp_calibration_source": "no fitted plastic-strain range recorded from Kilic et al. (2014), Table 2 (attributed to Kilic & Ekici 2013); to be read from the source, never guessed",
+      "E": 206000000000.0,
+      "nu": 0.3,
+      "rho": 7850.0,
+      "jc_strength": {
+        "A": 1900000000.0,
+        "B": 1100000000.0,
+        "n": 0.065,
+        "C": 0.05,
+        "m": 1.0,
+        "epsdot0": 0.001,
+        "rate_law": "johnson-cook-1983-clamped"
+      },
+      "jc_damage": null,
+      "no_fracture_model": "no core damage model in the source: the hardened core could not be notched; nose erosion is treated separately in the literature",
+      "thermal": {
+        "Tmelt": 1800.0,
+        "Troom": 300.0,
+        "Cp": 477.0,
+        "alpha": 1.17e-5,
+        "alpha_status": "declared-proxy",
+        "alpha_source": "Nominal steel-class secant expansion proxy, 11.7e-6/K. Not in this card's cited calibration; constant with temperature, Level 2 only."
+      },
+      "notes": "Hardened steel core of the 7.62x54R B32 API round — the STANAG 4569 Level 3 reference threat (854 +/- 20 m/s). Plain JC, calibrated on miniature dog-bones machined from actual cores (830-880 HV near tip, UTS ~2500 MPa). NO core damage model in the source (hardened core could not be notched); nose erosion handled separately in the literature. Geometry: core dia 6.2 mm, length 28.2 mm, ogive ~30 deg (modeled here as truncated cone via IMPY_BULLET_GEOM=b32core). Strong rate term (C=0.05) with nearly flat hardening (n=0.065) — do not mix with other sets."
+    },
+    "B32APICORE-MELTPROXY": {
+      "source": "Kilic, Bedir, Erdik, Ekici, Tasdemirci, Guden (2014), Mater. Des. 63 427-438, DOI 10.1016/j.matdes.2014.06.030, Table 2 (bullet core, attributed to Kilic & Ekici 2013, DOI 10.1016/j.matdes.2012.07.045); read verbatim from primary full text -- strength, elasticity and thermal copied verbatim from B32APICORE; the fracture record below is NOT from this source (see jc_damage/damage_evolution).",
+      "eqp_calibration_max": "unknown",
+      "eqp_calibration_source": "as B32APICORE (strength copied verbatim): no fitted plastic-strain range recorded from Kilic et al. (2014)",
+      "E": 206000000000.0,
+      "nu": 0.3,
+      "rho": 7850.0,
+      "jc_strength": {
+        "A": 1900000000.0,
+        "B": 1100000000.0,
+        "n": 0.065,
+        "C": 0.05,
+        "m": 1.0,
+        "epsdot0": 0.001,
+        "rate_law": "johnson-cook-1983-clamped"
+      },
+      "jc_damage": {
+        "D1": 0.05,
+        "D2": 3.44,
+        "D3": -2.12,
+        "D4": 0.002,
+        "D5": 0.61,
+        "epsdot0": 1.0,
+        "convention": "johnson-cook-1985",
+        "rate_law": "johnson-cook-1985-clamped",
+        "source": "Fracture-parameter proxy for the B32 core: Johnson & Cook (1985), Eng. Fract. Mech. 21(1) 31-48, the AISI 4340 steel set (reference rate 1/s). These parameters are borrowed from 4340 steel, not identified for the hardened B32 core. They can change fracture onset and damage-driven erosion; the direction and magnitude of that bias for this core are not established. The proxy supplies the fracture parameters required by the model.thermal.melt_treatment=damage surrogate.",
+        "domain": "not the core's: the 4340 identification (tension and torsion, room to elevated temperature); do not read core fracture predictions from runs using this card"
+      },
+      "damage_evolution": {
+        "law": "exponential-energy",
+        "G_f": 3980.0,
+        "status": "derived-proxy",
+        "source": "Derived, not a softening calibration: G_IC = K_IC^2 (1 - nu^2) / E with an assumed K_IC = 30 MPa sqrt(m) (a hardened high-strength-steel value, not measured for this core) and this card's E = 206 GPa, nu = 0.3: 3.976e3 J/m^2, written to three digits. Requires a calibrated replacement for predictive fracture calculations.",
+        "applicability": "opening-mode ductile fracture per unit crack area with h_e = V_0^(1/3) as the element's characteristic length; used here mainly as the energy scale of melt-as-damage removal"
+      },
+      "thermal": {
+        "Tmelt": 1800.0,
+        "Troom": 300.0,
+        "Cp": 477.0,
+        "alpha": 1.17e-5,
+        "alpha_status": "declared-proxy",
+        "alpha_source": "Nominal steel-class secant expansion proxy, 11.7e-6/K. Not in this card's cited calibration; constant with temperature, Level 2 only."
+      },
+      "notes": "B32APICORE with a proxy fracture record enabling the model.thermal.melt_treatment=damage surrogate. Fracture parameters are placeholders, not a B32 core calibration. The B32APICORE strength-only card is separate."
+    },
+    "APM2CORE": {
+      "source": "Borvik, Dey, Clausen (2009), Int. J. Impact Eng. 36 948-964, DOI 10.1016/j.ijimpeng.2008.12.003, Tables 8+10 (identical in Borvik et al. 2011, IJIE 38 577-589); read verbatim from primary full text",
+      "eqp_calibration_max": 0.03,
+      "eqp_calibration_source": "this card's record of Borvik, Dey, Clausen (2009): the linear hardening (n = 1, B = 50 GPa) is calibrated only to ~2-3 % plastic strain -- the upper end, the same value the card's saturation eqp_hardening_cap carries",
+      "E": 210000000000.0,
+      "nu": 0.33,
+      "rho": 7850.0,
+      "jc_strength": {
+        "A": 1200000000.0,
+        "B": 50000000000.0,
+        "n": 1.0,
+        "C": 0.0,
+        "m": 1.0,
+        "epsdot0": 0.0005,
+        "rate_law": "johnson-cook-1983-clamped"
+      },
+      "jc_damage": null,
+      "no_fracture_model": "no core fracture model: the source calibrates the core's strength only (Borvik, Dey, Clausen 2009, Tables 8+10) and treats it as non-fracturing",
+      "thermal": {
+        "Tmelt": 1800.0,
+        "Troom": 293.0,
+        "Cp": 452.0,
+        "alpha": 1.17e-5,
+        "alpha_status": "declared-proxy",
+        "alpha_source": "Nominal steel-class secant expansion proxy, 11.7e-6/K. Not in this card's cited calibration; constant with temperature, Level 2 only."
+      },
+      "eqp_hardening_cap": 0.03,
+      "notes": "APM2 (7.62x63) hardened steel core, 1007 tool steel >63 HRC — the canonical AP-core benchmark of the simulation literature (extensive vbl validation data). Formally modified JC, but C=0 (no rate term) makes it identical to plain JC here. CRITICAL: linear hardening (n=1, B=50 GPa) is calibrated only to ~2-3% plastic strain and must NOT be extrapolated — enforced via eqp_hardening_cap=0.03. No core damage model ('fracture in the hard core is not considered'). Core: dia 6.1 mm, length 27.6 mm, 5.0 g; core-only modeling is conservative (vbl -3-5%, Borvik)."
+    },
+    "WELDOX460E": {
+      "source": "Borvik et al. (1999), Int. J. Impact Eng. 22(9-10) 855-886, DOI 10.1016/S0734-743X(99)00011-1",
+      "eqp_calibration_max": "unknown",
+      "eqp_calibration_source": "no fitted plastic-strain range recorded from Borvik et al. (1999), IJIE 22 855-886; to be read from the source, never guessed",
+      "E": 200000000000.0,
+      "nu": 0.33,
+      "rho": 7850.0,
+      "jc_strength": {
+        "A": 490000000.0,
+        "B": 807000000.0,
+        "n": 0.73,
+        "C": 0.012,
+        "m": 0.94,
+        "epsdot0": 0.0005,
+        "rate_law": "johnson-cook-1983-clamped",
+        "rate_law_source": "Klepaczko et al. (2009), Mechanics of Materials 41, 599-621, DOI 10.1016/j.mechmat.2008.11.004, Eq. 9 and Table 7: logarithmic strength with A=490 MPa, B=807 MPa, n=0.73, C=0.012, epsdot0=5e-4/s. This corroborates the strength rate convention only; Table 7 temperature constants differ from this card. Primary paper: https://www.ippt.pan.pl/repository/open/o901.pdf"
+      },
+      "jc_damage": {
+        "D1": 0.0705,
+        "D2": 1.732,
+        "D3": -0.54,
+        "D4": -0.015,
+        "D5": 0.0,
+        "epsdot0": 0.0005,
+        "convention": "johnson-cook-1985",
+        "rate_law": "borvik-2001-power",
+        "source": "Borvik, Hopperstad, Berstad, Langseth (2001), Eur. J. Mech. A/Solids 20(5), 685-712, DOI 10.1016/S0997-7538(01)01157-3. D1-D4 are corroborated by Appl. Sci. 15 (2025), 3677, DOI 10.3390/app15073677. This card sets D5=0; a secondary tabulation reports 1.0, so verify that coefficient against the primary identification before thermal damage use.",
+        "domain": "Borvik's identification is in the MODIFIED Johnson-Cook rate form (1 + rate/epsdot0)^D4 with epsdot0 = 5e-4 1/s, which rate_law declares and the kernel applies (the original log form would give about 3% less ductility at 1e3 1/s and 5% at 1e5 1/s). Range: smooth and notched axisymmetric tension, quasi-static to Hopkinson-bar rates, room temperature to 500 degC (Borvik et al. 2005, Eng. Fract. Mech. 72 1071-1087); the 2001 identification's own range is not restated here."
+      },
+      "damage_evolution": null,
+      "thermal": {
+        "Tmelt": 1793.0,
+        "Troom": 293.0,
+        "Cp": 452.0,
+        "alpha": 1.17e-5,
+        "alpha_status": "declared-proxy",
+        "alpha_source": "Nominal steel-class secant expansion proxy, 11.7e-6/K. Not in this card's cited calibration; constant with temperature, Level 2 only."
+      },
+      "notes": "Weldox 460 E is a target steel used here as a deformable-projectile material. Damage initiation follows the cited Borvik identification and its declared modified rate convention. No fracture-energy calibration is supplied (damage_evolution=null)."
+    }
+  }
+}

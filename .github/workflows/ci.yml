@@ -22,7 +22,7 @@ jobs:
     container: dolfiny/dolfiny:nightly
     steps:
       - uses: actions/checkout@v5
-      - run: apt-get update && apt-get install -y gitleaks
+      - run: sh container/install-imppy.sh gitleaks
       - run: pip install --group check
       - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - run: make check
@@ -44,7 +44,10 @@ jobs:
     name: ⚙️
     needs: [format]
     runs-on: ${{ matrix.os }}
-    container: dolfiny/dolfiny:nightly
+    container:
+      image: dolfiny/dolfiny:nightly
+      # Permit the memory-affinity calls made by the MPI process binder.
+      options: --cap-add SYS_NICE
     strategy:
       fail-fast: false
       matrix:
@@ -53,13 +56,31 @@ jobs:
           - ubuntu-24.04-arm
     env:
       PYTHON: python3
+      PYTHONFAULTHANDLER: "1"
+      OMPI_ALLOW_RUN_AS_ROOT: "1"
+      OMPI_ALLOW_RUN_AS_ROOT_CONFIRM: "1"
     steps:
       - uses: actions/checkout@v6
+      - run: sh container/install-imppy.sh
       - run: pip install --group test
+      - name: Check MPI runtime
+        timeout-minutes: 2
+        run: |
+          slots=$(nproc)
+          if [ "$slots" -lt 3 ]; then
+            echo "Three-rank MPI checks require at least three logical CPUs." >&2
+            exit 1
+          fi
+          export MPIRUN="mpirun -n 3 --host localhost:$slots --map-by hwthread:HWTCPUS --bind-to hwthread --nooversubscribe"
+          printf 'MPIRUN=%s\n' "$MPIRUN" >> "$GITHUB_ENV"
+          taskset -pc $$
+          ompi_info --version
+          make check-mpi-runtime
       - if: matrix.os == 'ubuntu-24.04'
         run: make coverage COVERAGE_REPORT="$GITHUB_STEP_SUMMARY"
       - if: matrix.os != 'ubuntu-24.04'
-        run: make test
+        run: make test test-mpi
+      - run: make check-native check-native-threads
 
   status-check:
     name: ☑️
