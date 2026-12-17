@@ -64,7 +64,15 @@ jobs:
       - run: pip install --group test
       - name: Check MPI runtime
         timeout-minutes: 2
-        run: make check-mpi-runtime
+        run: |
+          nproc
+          taskset -pc $$
+          lscpu
+          mpirun --version
+          dpkg-query -W 'libopenmpi*' 'libprrte*' 'libpmix*' 'libhwloc*'
+          mpirun -n 1 --bind-to none hostname
+          mpirun -n 3 --bind-to none --nooversubscribe hostname
+          make check-mpi-runtime
       - if: matrix.os == 'ubuntu-24.04'
         run: make coverage COVERAGE_REPORT="$GITHUB_STEP_SUMMARY"
       - if: matrix.os != 'ubuntu-24.04'
